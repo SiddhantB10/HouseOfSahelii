@@ -45,7 +45,7 @@ export function invoiceLines(order: Order): InvoiceLine[] {
   if (order.shipping > 0) {
     const rate = site.shippingGstRate;
     const taxable = round2(order.shipping / (1 + rate / 100));
-    lines.push({ description: "Shipping", hsn: "", qty: 1, rate, amount: order.shipping, taxable, tax: round2(order.shipping - taxable) });
+    lines.push({ description: order.cod_fee ? "Shipping and COD fee" : "Shipping", hsn: "", qty: 1, rate, amount: order.shipping, taxable, tax: round2(order.shipping - taxable) });
   }
   return lines;
 }

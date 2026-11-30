@@ -5,7 +5,7 @@ import { supabasePublic } from "./supabase/server";
 import type { Product } from "./types";
 
 const COLUMNS =
-  "id, slug, sku, name, description, category, price, mrp, stock, weight_grams, images, active, gst_rate, hsn";
+  "id, slug, sku, name, description, category, price, mrp, stock, weight_grams, images, active, gst_rate, hsn, variants, sort_order, created_at";
 
 /** Keep search text to letters, numbers and spaces so it is safe inside a filter. */
 function cleanQuery(q: string): string {
@@ -21,7 +21,10 @@ export async function listProducts(opts: { q?: string } = {}): Promise<Product[]
   }
   let query = supabasePublic().from("products").select(COLUMNS).eq("active", true);
   if (q) query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(200);
+  const { data, error } = await query
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(200);
   if (error) throw new Error("Could not load products: " + error.message);
   return (data ?? []) as Product[];
 }

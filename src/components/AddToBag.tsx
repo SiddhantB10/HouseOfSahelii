@@ -5,14 +5,14 @@ import { inr } from "@/lib/config";
 import { useBag } from "./BagProvider";
 
 /** The morphing "Add to bag" button from the prototype, wired to the real bag. */
-export default function AddToBag({ slug, price, stock }: { slug: string; price: number; stock: number }) {
+export default function AddToBag({ itemKey, price, stock }: { itemKey: string; price: number; stock: number }) {
   const { items, setQty } = useBag();
   const router = useRouter();
   const root = useRef<HTMLDivElement>(null);
   const [dir, setDir] = useState(1);
   const [animated, setAnimated] = useState(false);
 
-  const qty = items[slug] ?? 0;
+  const qty = items[itemKey] ?? 0;
   const state = qty > 0 ? "open" : "idle";
   const max = Math.min(stock, 20);
 
@@ -39,7 +39,7 @@ export default function AddToBag({ slug, price, stock }: { slug: string; price: 
 
   const change = (next: number, direction: number) => {
     setDir(direction);
-    setQty(slug, Math.max(0, Math.min(max, next)));
+    setQty(itemKey, Math.max(0, Math.min(max, next)));
   };
   const roll = dir > 0 ? "atb-up" : "atb-down";
 

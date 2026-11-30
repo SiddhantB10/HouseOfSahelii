@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { sendContactAlert } from "@/lib/emails";
 import { hasSupabaseAdmin } from "@/lib/env";
+import { rateLimit } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 // Contact form. Saves the message (shown in /admin) and emails the store owner.
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "contact", 5, 600);
+  if (limited) return limited;
   let b: Record<string, unknown>;
   try {
     b = (await request.json()) as Record<string, unknown>;

@@ -88,8 +88,8 @@ export default function TrackForm() {
           ) : null}
           {result.awb ? <p style={{ margin: 0 }}>Courier tracking number (AWB): <b>{result.awb}</b></p> : null}
           <div className="rows">
-            {result.items.map((i) => (
-              <div className="row" key={i.name}><span>{i.name} × {i.qty}</span></div>
+            {result.items.map((i, n) => (
+              <div className="row" key={n}><span>{i.name} × {i.qty}</span></div>
             ))}
             <div className="row"><span>Total paid</span><span className="price">{inr(result.total)}</span></div>
           </div>

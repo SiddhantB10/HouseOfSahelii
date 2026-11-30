@@ -13,7 +13,20 @@ export type Product = {
   active: boolean;
   gst_rate: number;
   hsn: string;
+  /** Options such as colour or size. Empty for a plain product. */
+  variants: Variant[];
+  sort_order: number;
+  created_at?: string;
 };
+
+export type Variant = {
+  key: string; // short id, e.g. "gold"
+  label: string; // shown to customers, e.g. "Gold"
+  stock: number;
+  price: number | null; // null = same as the product
+};
+
+export type PaymentMethod = "prepaid" | "cod";
 
 export type Address = {
   line1: string;
@@ -47,6 +60,8 @@ export type OrderItem = {
   weight_grams: number;
   gst_rate?: number;
   hsn?: string;
+  /** Variant key, when the product has options. The label is already part of `name`. */
+  variant?: string;
 };
 
 export type OrderStatus =
@@ -90,6 +105,10 @@ export type Order = {
   awb: string | null;
   created_at: string;
   paid_at: string | null;
+  payment_method: PaymentMethod;
+  cod_fee: number;
+  stock_short: boolean;
+  stock_returned: boolean;
 };
 
 export type Coupon = {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasSupabaseAdmin } from "@/lib/env";
+import { rateLimit } from "@/lib/rate-limit";
 import { purchaseFor, shortName } from "@/lib/reviews";
 import { currentUser, supabaseAdmin } from "@/lib/supabase/server";
 
@@ -7,6 +8,8 @@ const bad = (error: string, status = 400) => NextResponse.json({ error }, { stat
 
 // A signed-in customer reviews a product they bought. Reviews appear after an admin approves them.
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "reviews", 10, 600);
+  if (limited) return limited;
   if (!hasSupabaseAdmin) return bad("Reviews open once the store is live.", 503);
   const user = await currentUser();
   if (!user) return bad("Please sign in to write a review.", 401);

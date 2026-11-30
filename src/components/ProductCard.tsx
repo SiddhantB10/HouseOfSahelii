@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { inr } from "@/lib/config";
+import { fromPrice, hasVariants } from "@/lib/lines";
 import type { Product } from "@/lib/types";
 import AddToBag from "./AddToBag";
 import ProductArt, { artVariant } from "./ProductArt";
@@ -23,26 +24,49 @@ export default function ProductCard({ product }: { product: Product }) {
     e.currentTarget.style.setProperty("--ry", "0deg");
   };
 
+  const options = hasVariants(product);
+  const { price, varies } = fromPrice(product);
+  const off = product.mrp && product.mrp > price ? Math.round(((product.mrp - price) / product.mrp) * 100) : 0;
+  const href = `/product/${product.slug}`;
+
   return (
     <article className={"card art-" + artVariant(product.slug)} onPointerMove={tilt} onPointerLeave={rest}>
-      <Link className="art" href={`/product/${product.slug}`} aria-label={product.name} tabIndex={-1}>
+      <Link className="art" href={href} aria-label={product.name} tabIndex={-1}>
         <ProductArt product={product} />
       </Link>
       <span className="sheen" aria-hidden="true" />
+      {product.stock <= 0 ? (
+        <span className="badge glass">Sold out</span>
+      ) : off >= 5 ? (
+        <span className="badge glass">{off}% off</span>
+      ) : product.stock <= 3 ? (
+        <span className="badge glass">Only {product.stock} left</span>
+      ) : null}
       <WishButton slug={product.slug} name={product.name} className="wish on-card glass" />
       <div className="panel glass">
         <div className="meta">
           <span className="cat">{product.category}</span>
           <span className="price">
-            {product.mrp && product.mrp > product.price ? <s>{inr(product.mrp)}</s> : null}
-            {inr(product.price)}
+            {product.mrp && product.mrp > price ? <s>{inr(product.mrp)}</s> : null}
+            {varies ? "From " : ""}
+            {inr(price)}
           </span>
         </div>
         <h3>
-          <Link href={`/product/${product.slug}`}>{product.name}</Link>
+          <Link href={href}>{product.name}</Link>
         </h3>
         <div className="stage">
-          <AddToBag slug={product.slug} price={product.price} stock={product.stock} />
+          {options ? (
+            product.stock > 0 ? (
+              <Link className="atb-choose" href={href}>
+                Choose options
+              </Link>
+            ) : (
+              <span className="soldout">Sold out</span>
+            )
+          ) : (
+            <AddToBag itemKey={product.slug} price={product.price} stock={product.stock} />
+          )}
         </div>
       </div>
     </article>

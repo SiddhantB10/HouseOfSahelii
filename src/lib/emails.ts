@@ -41,11 +41,13 @@ export async function sendOrderConfirmation(order: Order): Promise<void> {
       .join("");
     const html = wrap(`
       <h1 style="font-size:22px;margin:0 0 8px">Thank you, ${esc(order.name.split(" ")[0])}!</h1>
-      <p style="margin:0 0 16px">We have your order <b>${esc(order.order_number)}</b> and are getting it ready.</p>
+      <p style="margin:0 0 16px">We have your order <b>${esc(order.order_number)}</b> and are getting it ready.${
+        order.payment_method === "cod" ? ` Please keep ${inr(order.total)} ready in cash or UPI for the courier.` : ""
+      }</p>
       <table style="width:100%;border-collapse:collapse;font-size:15px">${rows}
         ${order.discount ? `<tr><td style="padding:6px 0">Coupon ${esc(order.coupon_code ?? "")}</td><td style="padding:6px 0;text-align:right">−${inr(order.discount)}</td></tr>` : ""}
-        <tr><td style="padding:6px 0;border-top:1px solid #EAD9CF">Shipping</td><td style="padding:6px 0;border-top:1px solid #EAD9CF;text-align:right">${order.shipping === 0 ? "Free" : inr(order.shipping)}</td></tr>
-        <tr><td style="padding:6px 0;font-weight:bold">Total paid</td><td style="padding:6px 0;text-align:right;font-weight:bold">${inr(order.total)}</td></tr>
+        <tr><td style="padding:6px 0;border-top:1px solid #EAD9CF">${order.cod_fee ? "Shipping and COD fee" : "Shipping"}</td><td style="padding:6px 0;border-top:1px solid #EAD9CF;text-align:right">${order.shipping === 0 ? "Free" : inr(order.shipping)}</td></tr>
+        <tr><td style="padding:6px 0;font-weight:bold">${order.payment_method === "cod" ? "To pay on delivery" : "Total paid"}</td><td style="padding:6px 0;text-align:right;font-weight:bold">${inr(order.total)}</td></tr>
       </table>
       <p style="margin:16px 0 0">Delivering to: ${esc(order.address.line1)}, ${esc(order.address.city)} ${esc(order.address.pincode)}</p>
       <p style="margin:20px 0 0"><a href="${siteUrl()}/order/${order.id}" style="background:#4A1230;color:#FFF7EC;text-decoration:none;padding:12px 22px;border-radius:999px;display:inline-block">View your order</a></p>
@@ -83,12 +85,19 @@ export async function sendNewOrderAlert(
           .map((p) => `<li>${esc(p.name)} (${esc(p.sku)}): ${p.stock} left</li>`)
           .join("")}</ul>`
       : "";
+    const short = order.stock_short
+      ? `<p style="margin:0 0 12px;padding:10px 12px;background:#FDE8E8;border-radius:8px;color:#8A1C1C"><b>Not enough stock.</b> This order was paid for more than was left. Restock or refund the customer.</p>`
+      : "";
+    const cod = order.payment_method === "cod"
+      ? `<p style="margin:0 0 8px"><b>Cash on delivery</b>: collect ${inr(order.total)}.</p>`
+      : "";
     const html = wrap(`
-      <h1 style="font-size:22px;margin:0 0 8px">New order ${esc(order.order_number)}: ${inr(order.total)}</h1>
+      <h1 style="font-size:22px;margin:0 0 8px">New order ${esc(order.order_number)}: ${inr(order.total)}</h1>${short}${cod}
       <p style="margin:0 0 8px">${esc(order.name)}, ${esc(order.address.city)} ${esc(order.address.pincode)}</p>
       <ul style="margin:0;padding-left:18px">${items}</ul>${low}
       <p style="margin:20px 0 0"><a href="${siteUrl()}/admin" style="background:#4A1230;color:#FFF7EC;text-decoration:none;padding:12px 22px;border-radius:999px;display:inline-block">Open store admin</a></p>`);
-    await send(to, `New order ${order.order_number} · ${inr(order.total)}`, html);
+    const tag = order.stock_short ? "⚠ Short on stock · " : order.payment_method === "cod" ? "COD · " : "";
+    await send(to, `${tag}New order ${order.order_number} · ${inr(order.total)}`, html);
   } catch (err) {
     console.error("New order alert failed", err);
   }

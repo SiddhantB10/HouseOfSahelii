@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { hasSupabaseAdmin } from "@/lib/env";
+import { rateLimit } from "@/lib/rate-limit";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { Order } from "@/lib/types";
 
 // Order lookup by order number + the email or phone used at checkout (works for guests too).
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "track", 8, 300);
+  if (limited) return limited;
   let b: Record<string, unknown>;
   try {
     b = (await request.json()) as Record<string, unknown>;
@@ -38,6 +41,7 @@ export async function POST(request: Request) {
       created_at: order.created_at,
       total: order.total,
       awb: order.awb,
+      payment_method: order.payment_method,
       items: order.items.map((i) => ({ name: i.name, qty: i.qty })),
       city: order.address.city,
     },

@@ -79,7 +79,7 @@ function ReviewForm({ slug }: { slug: string }) {
 export default function Reviews({ slug, reviews, state }: { slug: string; reviews: Review[]; state: FormState }) {
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
   return (
-    <section className="sheet glass" aria-labelledby="reviews-title">
+    <section id="reviews" className="sheet glass" aria-labelledby="reviews-title">
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "8px 16px" }}>
         <h2 id="reviews-title">Reviews</h2>
         {reviews.length > 0 ? (

@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { CategoryChips } from "@/components/CategoryNav";
 import DemoBanner from "@/components/DemoBanner";
 import ProductCard from "@/components/ProductCard";
+import ShopControls from "@/components/ShopControls";
 import { getCategory, listCategories } from "@/lib/products";
+import { readRefine, refine } from "@/lib/refine";
 
 // Always fresh: products, prices and stock come straight from the database.
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ category: string }>;
+type Search = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { category: slug } = await params;
@@ -19,11 +22,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 // One page per category, e.g. /shop/keychains shows every keychain.
-export default async function CategoryPage({ params }: { params: Params }) {
+export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { category: slug } = await params;
+  const r = readRefine(await searchParams);
   const [found, categories] = await Promise.all([getCategory(slug), listCategories()]);
   if (!found) notFound();
-  const { category, products } = found;
+  const { category } = found;
+  const products = refine(found.products, r);
 
   return (
     <main className="view">
@@ -41,16 +46,18 @@ export default async function CategoryPage({ params }: { params: Params }) {
 
       <CategoryChips categories={categories} current={category.slug} />
 
-      {products.length > 0 ? (
+      {found.products.length > 0 ? (
         <>
-          <p className="note">
-            {products.length === 1 ? "1 piece" : `${products.length} pieces`} in {category.name}
-          </p>
-          <div className="cards">
-            {products.map((p) => (
-              <ProductCard key={p.slug} product={p} />
-            ))}
-          </div>
+          <ShopControls count={products.length} />
+          {products.length > 0 ? (
+            <div className="cards">
+              {products.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          ) : (
+            <p className="note">Nothing matches those filters. Try clearing them.</p>
+          )}
         </>
       ) : (
         <div className="hero">

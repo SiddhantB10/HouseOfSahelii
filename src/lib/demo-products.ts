@@ -17,8 +17,25 @@ const rows: Array<[string, string, string, string, string, number, number | null
   ["tassel-bag-charm", "HOS-KEY-0002", "Tassel Bag Charm", "A wine-and-gold tassel charm for bags and keys.", "Keychains", 199, null, 22, 40],
 ];
 
+// A few example products with options, so colour and size choices can be tried in demo mode.
+const demoVariants: Record<string, Product["variants"]> = {
+  "chandbali-jhumkas": [
+    { key: "gold", label: "Gold", stock: 7, price: null },
+    { key: "silver", label: "Oxidised silver", stock: 5, price: null },
+  ],
+  "rose-oud-candle": [
+    { key: "small", label: "Small, 150 g", stock: 8, price: null },
+    { key: "large", label: "Large, 300 g", stock: 6, price: 749 },
+  ],
+  "tassel-bag-charm": [
+    { key: "wine", label: "Wine", stock: 12, price: null },
+    { key: "blush", label: "Blush", stock: 0, price: null },
+    { key: "emerald", label: "Emerald", stock: 10, price: null },
+  ],
+};
+
 export const demoProducts: Product[] = rows.map(
-  ([slug, sku, name, description, category, price, mrp, stock, weight_grams]) => ({
+  ([slug, sku, name, description, category, price, mrp, stock, weight_grams], i) => ({
     id: slug,
     slug,
     sku,
@@ -33,5 +50,8 @@ export const demoProducts: Product[] = rows.map(
     active: true,
     gst_rate: 18,
     hsn: "",
+    variants: demoVariants[slug] ?? [],
+    sort_order: 100,
+    created_at: new Date(Date.UTC(2026, 10, 1) - i * 86400000).toISOString(),
   }),
 );

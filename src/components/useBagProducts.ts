@@ -1,10 +1,19 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { shippingFor } from "@/lib/config";
-import type { Product } from "@/lib/types";
+import { findVariant, hasVariants, lineName, linePrice, lineStock, parseLineKey } from "@/lib/lines";
+import type { Product, Variant } from "@/lib/types";
 import { useBag } from "./BagProvider";
 
-export type BagLine = { product: Product; qty: number };
+export type BagLine = {
+  key: string; // the bag key: "slug" or "slug~variant"
+  product: Product;
+  variant: Variant | null;
+  name: string;
+  price: number;
+  stock: number;
+  qty: number;
+};
 
 /** Loads current price and stock for everything in the bag. */
 export function useBagProducts() {
@@ -12,7 +21,10 @@ export function useBagProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const slugs = useMemo(() => Object.keys(items).sort().join(","), [items]);
+  const slugs = useMemo(
+    () => [...new Set(Object.keys(items).map((k) => parseLineKey(k).slug))].sort().join(","),
+    [items],
+  );
 
   useEffect(() => {
     if (!ready) return;
@@ -40,12 +52,39 @@ export function useBagProducts() {
     };
   }, [slugs, ready]);
 
-  const lines: BagLine[] = products
-    .filter((p) => items[p.slug] > 0)
-    .map((p) => ({ product: p, qty: Math.min(items[p.slug], Math.max(p.stock, 0)) }))
-    .filter((l) => l.qty > 0);
-  const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);
+  const lines: BagLine[] = [];
+  for (const [key, wanted] of Object.entries(items)) {
+    const { slug, variant: vKey } = parseLineKey(key);
+    const product = products.find((p) => p.slug === slug);
+    if (!product || wanted <= 0) continue;
+    const variant = findVariant(product, vKey);
+    // An option that no longer exists, or a plain line for a product that now has options.
+    if (hasVariants(product) !== Boolean(variant)) continue;
+    const stock = lineStock(product, variant);
+    const qty = Math.min(wanted, Math.max(stock, 0));
+    if (qty <= 0) continue;
+    lines.push({
+      key,
+      product,
+      variant,
+      name: lineName(product, variant),
+      price: linePrice(product, variant),
+      stock,
+      qty,
+    });
+  }
+  // Lines in the bag that can no longer be bought (sold out or removed), so the bag can say so.
+  const unavailable = loading || failed ? 0 : Object.keys(items).length - lines.length;
+  const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
   const shipping = shippingFor(subtotal); // before any coupon; checkout recalculates
 
-  return { lines, subtotal, shipping, total: subtotal + shipping, loading: loading || !ready, failed };
+  return {
+    lines,
+    unavailable,
+    subtotal,
+    shipping,
+    total: subtotal + shipping,
+    loading: loading || !ready,
+    failed,
+  };
 }

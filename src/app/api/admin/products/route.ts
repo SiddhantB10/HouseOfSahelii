@@ -54,10 +54,29 @@ export async function POST(request: Request) {
     active: b.active !== false,
     gst_rate: typeof b.gst_rate === "number" ? b.gst_rate : 18,
     hsn: str(b.hsn, 12).replace(/[^0-9]/g, ""),
+    sort_order: Number.isInteger(b.sort_order) ? Math.max(0, Math.min(9999, b.sort_order as number)) : 100,
+    variants: [] as Array<{ key: string; label: string; stock: number; price: number | null }>,
     images: Array.isArray(b.images)
       ? (b.images as unknown[]).filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u)).slice(0, 8)
       : [],
   };
+  if (Array.isArray(b.variants)) {
+    const keys = new Set<string>();
+    for (const raw of (b.variants as Array<Record<string, unknown>>).slice(0, 30)) {
+      const label = str(raw?.label, 60);
+      const key = slugify(str(raw?.key, 30) || label).slice(0, 30);
+      const stock = int(raw?.stock);
+      const price = raw?.price === null || raw?.price === undefined || raw?.price === "" ? null : int(raw.price);
+      if (!label || !key) return bad("Each option needs a name.");
+      if (keys.has(key)) return bad(`Two options are called "${label}". Give each a different name.`);
+      if (!(stock >= 0)) return bad(`Stock for "${label}" must be a whole number.`);
+      if (price !== null && !(price >= 0)) return bad(`Price for "${label}" must be empty or a whole number of rupees.`);
+      keys.add(key);
+      row.variants.push({ key, label, stock, price });
+    }
+    // With options, the product's stock is the total of its options.
+    if (row.variants.length) row.stock = row.variants.reduce((s, v) => s + v.stock, 0);
+  }
   if (!row.name || !row.slug) return bad("Name is required.");
   if (!row.sku) return bad("Product code (SKU) is required.");
   if (!row.category) return bad("Category is required.");

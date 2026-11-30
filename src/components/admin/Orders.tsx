@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { inr } from "@/lib/config";
 import type { Seller } from "@/lib/gst";
+import { allowedNext, statusLabel } from "@/lib/order-status";
 import { ORDER_STATUSES, type Order, type OrderStatus } from "@/lib/types";
 import InvoiceView from "../InvoiceView";
 import PrintButton from "../PrintButton";
@@ -25,7 +26,9 @@ export default function Orders({ api, canShip, seller }: { api: AdminApi; canShi
       let awb: string | undefined;
       if (next === "shipped" && !o.awb) awb = window.prompt("Courier tracking number (AWB), if you have one:") ?? undefined;
       replace(await api.setStatus(o.id, next, awb));
-    }, `Order ${o.order_number} is now ${next}.${next === "shipped" && !api.demo ? " The customer was emailed." : ""}`);
+    }, `Order ${o.order_number} is now ${next}.${next === "shipped" && !api.demo ? " The customer was emailed." : ""}${
+      next === "cancelled" && ["paid", "packed"].includes(o.status) ? " Its stock was put back." : ""
+    }${next === "cancelled" && o.payment_method === "prepaid" && o.status !== "pending" ? " Remember to refund the payment in Razorpay, then mark it refunded." : ""}`);
 
   const ship = (o: Order) => run(async () => replace(await api.ship(o.id)), `Order ${o.order_number} was sent to Shiprocket.`);
 
@@ -81,6 +84,12 @@ export default function Orders({ api, canShip, seller }: { api: AdminApi; canShi
                 <tr key={o.id}>
                   <td>
                     <b>{o.order_number}</b>
+                    {o.payment_method === "cod" ? <span className="tag">COD</span> : null}
+                    {o.stock_short ? (
+                      <div className="error" style={{ margin: "4px 0" }}>
+                        Paid for more than was in stock. Restock or refund.
+                      </div>
+                    ) : null}
                     <br />
                     <span className="muted">{new Date(o.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
                   </td>
@@ -94,13 +103,17 @@ export default function Orders({ api, canShip, seller }: { api: AdminApi; canShi
                     </span>
                   </td>
                   <td>
-                    {o.items.map((i) => <div key={i.slug}>{i.name} × {i.qty}</div>)}
+                    {o.items.map((i, n) => <div key={n}>{i.name} × {i.qty}</div>)}
                     {o.coupon_code ? <div className="muted">Coupon {o.coupon_code}: −{inr(o.discount)}</div> : null}
                   </td>
-                  <td>{inr(o.total)}</td>
+                  <td>
+                    {inr(o.total)}
+                    <br />
+                    <span className="muted">{o.payment_method === "cod" ? "Collect on delivery" : o.status === "pending" ? "Not paid" : "Paid online"}</span>
+                  </td>
                   <td>
                     <select aria-label={`Status of ${o.order_number}`} value={o.status} disabled={busy} onChange={(e) => void change(o, e.target.value as OrderStatus)}>
-                      {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {allowedNext(o.status).map((s) => <option key={s} value={s}>{s === o.status ? statusLabel(o) : s}</option>)}
                     </select>
                   </td>
                   <td>

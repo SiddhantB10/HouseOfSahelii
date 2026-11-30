@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { inr, shippingFor } from "@/lib/config";
-import type { Customer, SavedAddress } from "@/lib/types";
+import { codAllowed, inr, shippingFor, site } from "@/lib/config";
+import { parseLineKey } from "@/lib/lines";
+import type { Customer, PaymentMethod, SavedAddress } from "@/lib/types";
 import { useBag } from "./BagProvider";
 import { useBagProducts } from "./useBagProducts";
 
@@ -56,12 +57,57 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [payment, setPayment] = useState<PaymentMethod>("prepaid");
+  const [pinNote, setPinNote] = useState("");
 
-  const bagItems = useMemo(() => lines.map((l) => ({ slug: l.product.slug, qty: l.qty })), [lines]);
+  const bagItems = useMemo(
+    () => lines.map((l) => ({ slug: l.product.slug, variant: parseLineKey(l.key).variant, qty: l.qty })),
+    [lines],
+  );
   const bagKey = JSON.stringify(bagItems);
   const discount = coupon?.discount ?? 0;
-  const shipping = shippingFor(subtotal - discount);
+  const codOk = codAllowed(subtotal - discount);
+  const method: PaymentMethod = payment === "cod" && codOk ? "cod" : "prepaid";
+  const codFee = method === "cod" ? site.cod.fee : 0;
+  const shipping = shippingFor(subtotal - discount) + codFee;
   const total = subtotal - discount + shipping;
+
+  // Fill in city and state from the PIN code (only fields the customer has not typed).
+  const pincode = c.address.pincode;
+  useEffect(() => {
+    if (!/^[1-9]\d{5}$/.test(pincode)) {
+      setPinNote("");
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/pincode?pin=${pincode}`)
+      .then(async (r) => ({
+        ok: r.ok,
+        data: (await r.json()) as { city?: string | null; state?: string | null; deliverable?: boolean; error?: string },
+      }))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (!ok) {
+          setPinNote(data.error ?? "");
+          return;
+        }
+        setPinNote(data.deliverable === false ? "Our couriers do not deliver to this PIN code yet." : "");
+        if (data.city || data.state) {
+          setC((prev) => ({
+            ...prev,
+            address: {
+              ...prev.address,
+              city: prev.address.city || data.city || "",
+              state: prev.address.state || data.state || "",
+            },
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pincode]);
 
   async function checkCoupon(code: string): Promise<void> {
     setChecking(true);
@@ -128,6 +174,7 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
           items: bagItems,
           customer: c,
           coupon: coupon?.code ?? "",
+          payment: method,
           saveAddress: signedIn && pick === "new" && saveAddress,
         }),
       });
@@ -140,12 +187,19 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         amount?: number;
         keyId?: string;
         total?: number;
+        cod?: boolean;
       };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
 
       if (data.demo) {
         clear();
-        router.push(`/order/demo?n=${encodeURIComponent(data.orderNumber ?? "")}&t=${data.total ?? 0}`);
+        router.push(`/order/demo?n=${encodeURIComponent(data.orderNumber ?? "")}&t=${data.total ?? 0}${data.cod ? "&cod=1" : ""}`);
+        return;
+      }
+
+      if (data.cod) {
+        clear();
+        router.push(`/order/${data.orderId}`);
         return;
       }
 
@@ -257,6 +311,7 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         <label className="field">
           PIN code
           <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={c.address.pincode} onChange={setAddr("pincode")} />
+          {pinNote ? <span className="error">{pinNote}</span> : null}
         </label>
       </div>
 
@@ -291,12 +346,12 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
       {couponMsg ? <p className="error" role="alert">{couponMsg}</p> : null}
 
       <div className="rows">
-        {lines.map(({ product, qty }) => (
-          <div className="row" key={product.slug}>
+        {lines.map((l) => (
+          <div className="row" key={l.key}>
             <span>
-              {product.name} × {qty}
+              {l.name} × {l.qty}
             </span>
-            <span className="price">{inr(product.price * qty)}</span>
+            <span className="price">{inr(l.price * l.qty)}</span>
           </div>
         ))}
         {coupon ? (
@@ -307,13 +362,43 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         ) : null}
         <div className="row">
           <span>Shipping</span>
-          <span className="price">{shipping === 0 ? "Free" : inr(shipping)}</span>
+          <span className="price">{shipping - codFee === 0 ? "Free" : inr(shipping - codFee)}</span>
         </div>
+        {codFee ? (
+          <div className="row">
+            <span>Cash on delivery fee</span>
+            <span className="price">{inr(codFee)}</span>
+          </div>
+        ) : null}
         <div className="row">
           <span>Total</span>
           <span className="total">{inr(total)}</span>
         </div>
       </div>
+
+      {site.cod.enabled ? (
+        <fieldset className="pay-choice">
+          <legend>Payment</legend>
+          <label className="pay-option" data-on={method === "prepaid" ? "" : undefined}>
+            <input type="radio" name="payment" checked={method === "prepaid"} onChange={() => setPayment("prepaid")} />
+            <span>
+              <b>Pay online</b>
+              <small>UPI, cards, net banking and wallets, by Razorpay</small>
+            </span>
+          </label>
+          <label className="pay-option" data-on={method === "cod" ? "" : undefined} data-disabled={codOk ? undefined : ""}>
+            <input type="radio" name="payment" disabled={!codOk} checked={method === "cod"} onChange={() => setPayment("cod")} />
+            <span>
+              <b>Cash on delivery</b>
+              <small>
+                {codOk
+                  ? `Pay the courier in cash or UPI. ${inr(site.cod.fee)} fee.`
+                  : `Available on orders up to ${inr(site.cod.maxOrder)}.`}
+              </small>
+            </span>
+          </label>
+        </fieldset>
+      ) : null}
 
       {error ? (
         <p className="error" role="alert">
@@ -322,7 +407,13 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
       ) : null}
 
       <button className="btn" type="submit" disabled={busy || checking}>
-        {busy ? "Please wait…" : live ? `Pay ${inr(total)}` : `Place demo order · ${inr(total)}`}
+        {busy
+          ? "Please wait…"
+          : !live
+            ? `Place demo order · ${inr(total)}`
+            : method === "cod"
+              ? `Place order · pay ${inr(total)} on delivery`
+              : `Pay ${inr(total)}`}
       </button>
       <p className="muted" style={{ margin: 0 }}>
         Prices include all taxes. By ordering you agree to our <Link href="/policies/terms">terms</Link> and{" "}

@@ -21,11 +21,17 @@ type Draft = {
   hsn: string;
   active: boolean;
   images: string[];
+  sort_order: string;
+  variants: Array<{ key: string; label: string; stock: string; price: string }>;
 };
 const blank: Draft = {
   name: "", slug: "", sku: "", category: "", description: "", price: "", mrp: "",
   stock: "0", weight_grams: "250", gst_rate: "18", hsn: "", active: true, images: [],
+  sort_order: "100", variants: [],
 };
+
+const variantKey = (label: string) =>
+  label.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
 
 /** Shrinks a photo in the browser and converts it to WebP before upload. */
 async function compress(file: File): Promise<Blob> {
@@ -50,7 +56,10 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
       id: p.id, name: p.name, slug: p.slug, sku: p.sku, category: p.category, description: p.description,
       price: String(p.price), mrp: p.mrp === null ? "" : String(p.mrp), stock: String(p.stock),
       weight_grams: String(p.weight_grams), gst_rate: String(p.gst_rate ?? 18), hsn: p.hsn ?? "",
-      active: p.active, images: p.images,
+      active: p.active, images: p.images, sort_order: String(p.sort_order ?? 100),
+      variants: (p.variants ?? []).map((v) => ({
+        key: v.key, label: v.label, stock: String(v.stock), price: v.price === null ? "" : String(v.price),
+      })),
     });
 
   const save = (e: React.FormEvent) => {
@@ -58,13 +67,23 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
     if (!draft) return;
     void run(async () => {
       const num = (s: string) => (s.trim() === "" ? NaN : Number(s));
+      const variants = draft.variants
+        .filter((v) => v.label.trim())
+        .map((v) => ({
+          key: v.key || variantKey(v.label),
+          label: v.label.trim(),
+          stock: num(v.stock),
+          price: v.price.trim() === "" ? null : num(v.price),
+        }));
       const product = await api.saveProduct({
         ...draft,
         price: num(draft.price),
         mrp: draft.mrp.trim() === "" ? null : num(draft.mrp),
-        stock: num(draft.stock),
+        stock: variants.length ? variants.reduce((s, v) => s + (v.stock || 0), 0) : num(draft.stock),
         weight_grams: num(draft.weight_grams),
         gst_rate: Number(draft.gst_rate),
+        sort_order: num(draft.sort_order),
+        variants,
       });
       setData((list) => [product, ...(list ?? []).filter((p) => p.id !== product.id)]);
       setDraft(null);
@@ -80,7 +99,10 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
     }, "Photos added. Save the product to keep them.");
   };
 
-  const field = (key: keyof Omit<Draft, "id" | "active" | "images">) => ({
+  const setVariant = (i: number, key: "label" | "stock" | "price", value: string) =>
+    setDraft((d) => (d ? { ...d, variants: d.variants.map((v, n) => (n === i ? { ...v, [key]: value } : v)) } : d));
+
+  const field = (key: keyof Omit<Draft, "id" | "active" | "images" | "variants">) => ({
     value: draft?.[key] ?? "",
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setDraft((d) => (d ? { ...d, [key]: e.target.value } : d)),
@@ -97,7 +119,9 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
           <label className="field">Category (pick one, or type a new one)<input required list="categories" {...field("category")} /></label>
           <label className="field">Price in rupees (GST included)<input required inputMode="numeric" {...field("price")} /></label>
           <label className="field">MRP in rupees (optional, shown struck through)<input inputMode="numeric" {...field("mrp")} /></label>
-          <label className="field">Stock<input required inputMode="numeric" {...field("stock")} /></label>
+          {draft.variants.length === 0 ? (
+            <label className="field">Stock<input required inputMode="numeric" {...field("stock")} /></label>
+          ) : null}
           <label className="field">Packed weight in grams<input required inputMode="numeric" {...field("weight_grams")} /></label>
           <label className="field">
             GST rate (ask your CA)
@@ -106,6 +130,7 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
             </select>
           </label>
           <label className="field">HSN code (for invoices)<input inputMode="numeric" {...field("hsn")} /></label>
+          <label className="field">Featured order (lower shows first; default 100)<input inputMode="numeric" {...field("sort_order")} /></label>
           <label className="field wide">Web address (slug). Leave empty to make it from the name<input {...field("slug")} /></label>
           <label className="field wide">Description<textarea rows={5} {...field("description")} /></label>
         </div>
@@ -114,12 +139,39 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
         </datalist>
 
         <div style={{ display: "grid", gap: 10 }}>
+          <b>Options (colour, size…)</b>
+          <p className="muted" style={{ margin: 0 }}>
+            Leave empty for a product with no choices. Each option has its own stock. Leave its price empty to use the
+            product price.
+          </p>
+          {draft.variants.map((v, i) => (
+            <div key={i} className="admin-filter">
+              <label className="field" style={{ flex: "2 1 160px" }}>Option name<input value={v.label} placeholder="e.g. Gold" onChange={(e) => setVariant(i, "label", e.target.value)} /></label>
+              <label className="field" style={{ flex: "1 1 80px" }}>Stock<input inputMode="numeric" value={v.stock} onChange={(e) => setVariant(i, "stock", e.target.value)} /></label>
+              <label className="field" style={{ flex: "1 1 100px" }}>Price (optional)<input inputMode="numeric" value={v.price} onChange={(e) => setVariant(i, "price", e.target.value)} /></label>
+              <button type="button" className="link" onClick={() => setDraft((d) => (d ? { ...d, variants: d.variants.filter((_, n) => n !== i) } : d))}>Remove</button>
+            </div>
+          ))}
+          <div>
+            <button type="button" className="btn light small" onClick={() => setDraft((d) => (d ? { ...d, variants: [...d.variants, { key: "", label: "", stock: "0", price: "" }] } : d))}>
+              Add an option
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gap: 10 }}>
           <b>Photos</b>
+          <p className="muted" style={{ margin: 0 }}>The first photo is the main one.</p>
           <div className="thumbs">
             {draft.images.map((src) => (
               <span key={src} style={{ display: "grid", gap: 4, justifyItems: "center" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt="" />
+                {draft.images[0] !== src ? (
+                  <button type="button" className="link" onClick={() => setDraft((d) => (d ? { ...d, images: [src, ...d.images.filter((u) => u !== src)] } : d))}>Make main</button>
+                ) : (
+                  <span className="muted">Main</span>
+                )}
                 <button type="button" className="link" onClick={() => setDraft((d) => (d ? { ...d, images: d.images.filter((u) => u !== src) } : d))}>Remove</button>
               </span>
             ))}
@@ -169,7 +221,7 @@ export default function Products({ api, canUpload }: { api: AdminApi; canUpload:
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id}>
-                  <td><b>{p.name}</b><br /><span className="muted">{p.sku}</span></td>
+                  <td><b>{p.name}</b><br /><span className="muted">{p.sku}{p.variants?.length ? ` · ${p.variants.length} options` : ""}</span></td>
                   <td>{p.category}</td>
                   <td>{inr(p.price)}</td>
                   <td>{p.stock <= site.lowStockLevel ? <b className="low">{p.stock} · low</b> : p.stock}</td>

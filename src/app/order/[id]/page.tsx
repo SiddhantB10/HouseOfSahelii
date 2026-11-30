@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { inr } from "@/lib/config";
 import { hasSupabaseAdmin } from "@/lib/env";
+import { statusLabel, statusText } from "@/lib/order-status";
 import { getOrder } from "@/lib/orders";
 import { currentUser } from "@/lib/supabase/server";
 
@@ -13,16 +14,6 @@ type Props = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-const statusText: Record<string, string> = {
-  pending: "Waiting for payment",
-  paid: "Paid. We are packing it",
-  packed: "Packed. Waiting for courier pickup",
-  shipped: "On its way",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
-};
-
 export default async function OrderPage({ params, searchParams }: Props) {
   const { id } = await params;
 
@@ -30,6 +21,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     const q = await searchParams;
     const n = typeof q.n === "string" ? q.n.slice(0, 30) : "";
     const t = typeof q.t === "string" ? Number(q.t) : 0;
+    const cod = q.cod === "1";
     return (
       <main className="view narrow">
         <header className="hero">
@@ -39,7 +31,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
         <section className="sheet glass">
           <p style={{ margin: 0 }}>
             This was a demo order{n ? ` (${n})` : ""}
-            {Number.isFinite(t) && t > 0 ? ` for ${inr(t)}` : ""}. No payment was taken and nothing was saved.
+            {Number.isFinite(t) && t > 0 ? ` for ${inr(t)}` : ""}
+            {cod ? ", to be paid on delivery" : ""}. No payment was taken and nothing was saved.
           </p>
           <Link className="btn" href="/shop">
             Keep browsing
@@ -64,14 +57,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
       <section className="sheet glass">
         <div>
-          <span className="status">{order.status}</span>
-          <p style={{ margin: "10px 0 0" }}>{statusText[order.status]}</p>
+          <span className="status">{statusLabel(order)}</span>
+          <p style={{ margin: "10px 0 0" }}>{statusText(order, inr)}</p>
           {order.awb ? <p className="muted" style={{ margin: "4px 0 0" }}>Tracking number (AWB): {order.awb}</p> : null}
         </div>
 
         <div className="rows">
-          {order.items.map((i) => (
-            <div className="row" key={i.slug}>
+          {order.items.map((i, n) => (
+            <div className="row" key={n}>
               <span>
                 {i.name} × {i.qty}
               </span>
@@ -86,10 +79,18 @@ export default async function OrderPage({ params, searchParams }: Props) {
           ) : null}
           <div className="row">
             <span>Shipping</span>
-            <span className="price">{order.shipping === 0 ? "Free" : inr(order.shipping)}</span>
+            <span className="price">
+              {order.shipping - order.cod_fee === 0 ? "Free" : inr(order.shipping - order.cod_fee)}
+            </span>
           </div>
+          {order.cod_fee ? (
+            <div className="row">
+              <span>Cash on delivery fee</span>
+              <span className="price">{inr(order.cod_fee)}</span>
+            </div>
+          ) : null}
           <div className="row">
-            <span>Total</span>
+            <span>{order.payment_method === "cod" ? "To pay on delivery" : "Total"}</span>
             <span className="total">{inr(order.total)}</span>
           </div>
         </div>

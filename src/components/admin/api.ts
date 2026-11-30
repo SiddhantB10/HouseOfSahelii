@@ -2,6 +2,7 @@
 // One interface for the admin screens, with two implementations:
 // realApi talks to the server; demoApi works on example data in memory (nothing is saved).
 import { demoProducts } from "@/lib/demo-products";
+import { statusChangeProblem } from "@/lib/order-status";
 import { computeStats, PAID_STATUSES } from "@/lib/stats";
 import { ORDER_STATUSES } from "@/lib/types";
 import type { ContactMessage, Coupon, Health, Order, OrderStatus, Product, Review, Stats } from "@/lib/types";
@@ -74,10 +75,11 @@ function sampleOrders(): Order[] {
     const x = p(slug);
     return { slug: x.slug, sku: x.sku, name: x.name, price: x.price, qty, weight_grams: x.weight_grams, gst_rate: 18, hsn: "" };
   };
-  const make = (n: number, hoursAgo: number, status: OrderStatus, name: string, city: string, state: string, items: ReturnType<typeof line>[], coupon?: string): Order => {
+  const make = (n: number, hoursAgo: number, status: OrderStatus, name: string, city: string, state: string, items: ReturnType<typeof line>[], coupon?: string, extra: Partial<Order> = {}): Order => {
     const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
     const discount = coupon ? Math.min(300, Math.floor(subtotal / 10)) : 0;
-    const shipping = subtotal - discount >= 599 ? 0 : 70;
+    const codFee = extra.payment_method === "cod" ? 49 : 0;
+    const shipping = (subtotal - discount >= 599 ? 0 : 70) + codFee;
     const created = new Date(now - hoursAgo * HOUR).toISOString();
     return {
       id: `demo-${n}`,
@@ -101,11 +103,17 @@ function sampleOrders(): Order[] {
       awb: ["shipped", "delivered"].includes(status) ? `DEMOAWB${n}` : null,
       created_at: created,
       paid_at: status === "pending" ? null : created,
+      payment_method: "prepaid",
+      cod_fee: codFee,
+      stock_short: false,
+      stock_returned: false,
+      ...extra,
     };
   };
   return [
     make(1, 2, "paid", "Asha Rao", "Pune", "Maharashtra", [line("chandbali-jhumkas", 1), line("dil-jharokha-keychain", 2)], "WELCOME10"),
-    make(2, 20, "paid", "Meera Iyer", "Chennai", "Tamil Nadu", [line("gulabi-chai-cup-set", 1)]),
+    make(2, 20, "paid", "Meera Iyer", "Chennai", "Tamil Nadu", [line("gulabi-chai-cup-set", 1)], undefined, { payment_method: "cod", razorpay_payment_id: null }),
+    make(7, 30, "paid", "Pooja Nair", "Kochi", "Kerala", [line("jharokha-lantern", 2)], undefined, { stock_short: true }),
     make(3, 50, "packed", "Kavya Singh", "Delhi", "Delhi", [line("marigold-toran", 2), line("jharokha-lantern", 1)]),
     make(4, 90, "shipped", "Nisha Patel", "Ahmedabad", "Gujarat", [line("saheli-gift-box", 1)]),
     make(5, 200, "delivered", "Ritu Sharma", "Jaipur", "Rajasthan", [line("pearl-hair-pins", 3)]),
@@ -166,6 +174,8 @@ export function makeDemoApi(): AdminApi {
     },
     setStatus: async (id, status, awb) => {
       const o = find(id);
+      const why = statusChangeProblem(o.status, status);
+      if (why) throw new Error(why);
       const next = { ...o, status, awb: awb?.trim() || o.awb };
       orders = orders.map((x) => (x.id === id ? next : x));
       return wait(next);
