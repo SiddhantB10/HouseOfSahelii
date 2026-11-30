@@ -1,0 +1,333 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { inr, shippingFor } from "@/lib/config";
+import type { Customer, SavedAddress } from "@/lib/types";
+import { useBag } from "./BagProvider";
+import { useBagProducts } from "./useBagProducts";
+
+type RazorpayResult = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+type RazorpayOptions = {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+  handler: (result: RazorpayResult) => void;
+  modal: { ondismiss: () => void };
+};
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => { open: () => void };
+  }
+}
+
+function loadRazorpay(): Promise<void> {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("Could not load the payment window"));
+    document.body.appendChild(s);
+  });
+}
+
+type Props = { initial: Customer; saved: SavedAddress[]; signedIn: boolean; live: boolean };
+
+export default function CheckoutForm({ initial, saved, signedIn, live }: Props) {
+  const router = useRouter();
+  const { clear } = useBag();
+  const { lines, subtotal, loading } = useBagProducts();
+  const [c, setC] = useState<Customer>(initial);
+  const [pick, setPick] = useState<string>(saved[0]?.id ?? "new");
+  const [saveAddress, setSaveAddress] = useState(signedIn && saved.length === 0);
+  const [codeInput, setCodeInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const bagItems = useMemo(() => lines.map((l) => ({ slug: l.product.slug, qty: l.qty })), [lines]);
+  const bagKey = JSON.stringify(bagItems);
+  const discount = coupon?.discount ?? 0;
+  const shipping = shippingFor(subtotal - discount);
+  const total = subtotal - discount + shipping;
+
+  async function checkCoupon(code: string): Promise<void> {
+    setChecking(true);
+    setCouponMsg("");
+    try {
+      const res = await fetch("/api/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: bagItems, coupon: code }),
+      });
+      const data = (await res.json()) as { error?: string; couponError?: string | null; couponCode?: string | null; discount?: number };
+      if (!res.ok) throw new Error(data.error ?? "Could not check that code.");
+      if (data.couponError || !data.couponCode) {
+        setCoupon(null);
+        setCouponMsg(data.couponError ?? "That coupon code is not valid.");
+      } else {
+        setCoupon({ code: data.couponCode, discount: data.discount ?? 0 });
+      }
+    } catch (err) {
+      setCoupon(null);
+      setCouponMsg(err instanceof Error ? err.message : "Could not check that code.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  // Re-check an applied coupon whenever the bag changes (the discount may change).
+  useEffect(() => {
+    if (coupon && bagItems.length > 0) void checkCoupon(coupon.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bagKey]);
+
+  const choose = (id: string) => {
+    setPick(id);
+    const a = saved.find((s) => s.id === id);
+    if (a) {
+      setC((prev) => ({
+        ...prev,
+        name: a.name,
+        phone: a.phone,
+        address: { line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode },
+      }));
+    } else {
+      setC((prev) => ({ ...prev, address: { line1: "", line2: "", city: "", state: "", pincode: "" } }));
+      setSaveAddress(signedIn);
+    }
+  };
+
+  const set = (key: "name" | "email" | "phone") => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setC((prev) => ({ ...prev, [key]: e.target.value }));
+  const setAddr = (key: keyof Customer["address"]) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setC((prev) => ({ ...prev, address: { ...prev.address, [key]: e.target.value } }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || lines.length === 0) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: bagItems,
+          customer: c,
+          coupon: coupon?.code ?? "",
+          saveAddress: signedIn && pick === "new" && saveAddress,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        demo?: boolean;
+        orderId?: string;
+        orderNumber?: string;
+        razorpayOrderId?: string;
+        amount?: number;
+        keyId?: string;
+        total?: number;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+
+      if (data.demo) {
+        clear();
+        router.push(`/order/demo?n=${encodeURIComponent(data.orderNumber ?? "")}&t=${data.total ?? 0}`);
+        return;
+      }
+
+      await loadRazorpay();
+      if (!window.Razorpay) throw new Error("Could not load the payment window. Please try again.");
+      new window.Razorpay({
+        key: data.keyId as string,
+        amount: data.amount as number,
+        currency: "INR",
+        name: "House of Sahelii",
+        description: `Order ${data.orderNumber}`,
+        order_id: data.razorpayOrderId as string,
+        prefill: { name: c.name, email: c.email, contact: c.phone },
+        theme: { color: "#4A1230" },
+        handler: async (result) => {
+          try {
+            const verify = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ orderId: data.orderId, ...result }),
+            });
+            if (!verify.ok) {
+              const v = (await verify.json()) as { error?: string };
+              throw new Error(v.error ?? "We could not confirm your payment. Please contact us.");
+            }
+            clear();
+            router.push(`/order/${data.orderId}`);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "We could not confirm your payment.");
+            setBusy(false);
+          }
+        },
+        modal: { ondismiss: () => setBusy(false) },
+      }).open();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  if (loading) return <p className="note">Loading your bag…</p>;
+  if (lines.length === 0) {
+    return (
+      <p style={{ textAlign: "center", margin: 0 }}>
+        <Link className="btn" href="/shop">
+          Your bag is empty. Browse the shop
+        </Link>
+      </p>
+    );
+  }
+
+  return (
+    <form className="sheet glass" onSubmit={submit}>
+      {!live ? (
+        <p className="banner" role="note">
+          Demo checkout: no payment is taken and no order is saved. Try the coupon WELCOME10.
+        </p>
+      ) : null}
+
+      {!signedIn && live ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Checking out as a guest. <Link href="/account">Sign in</Link> to save addresses and see your orders.
+        </p>
+      ) : null}
+
+      {saved.length > 0 ? (
+        <label className="field">
+          Deliver to
+          <select value={pick} onChange={(e) => choose(e.target.value)}>
+            {saved.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}: {a.line1}, {a.city} {a.pincode}
+              </option>
+            ))}
+            <option value="new">A new address</option>
+          </select>
+        </label>
+      ) : null}
+
+      <div className="fields">
+        <label className="field wide">
+          Full name
+          <input required autoComplete="name" value={c.name} onChange={set("name")} />
+        </label>
+        <label className="field">
+          Email
+          <input required type="email" autoComplete="email" value={c.email} onChange={set("email")} />
+        </label>
+        <label className="field">
+          Mobile number
+          <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10 digits" value={c.phone} onChange={set("phone")} />
+        </label>
+        <label className="field wide">
+          Address (house number, street)
+          <input required autoComplete="address-line1" value={c.address.line1} onChange={setAddr("line1")} />
+        </label>
+        <label className="field wide">
+          Area or landmark (optional)
+          <input autoComplete="address-line2" value={c.address.line2} onChange={setAddr("line2")} />
+        </label>
+        <label className="field">
+          City
+          <input required autoComplete="address-level2" value={c.address.city} onChange={setAddr("city")} />
+        </label>
+        <label className="field">
+          State
+          <input required autoComplete="address-level1" value={c.address.state} onChange={setAddr("state")} />
+        </label>
+        <label className="field">
+          PIN code
+          <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={c.address.pincode} onChange={setAddr("pincode")} />
+        </label>
+      </div>
+
+      {signedIn && pick === "new" ? (
+        <label className="check">
+          <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />
+          Save this address to my account
+        </label>
+      ) : null}
+
+      <div className="coupon">
+        <label className="field" style={{ flex: 1 }}>
+          Coupon code
+          <input
+            value={coupon ? coupon.code : codeInput}
+            disabled={Boolean(coupon)}
+            onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+            placeholder="e.g. WELCOME10"
+            autoComplete="off"
+          />
+        </label>
+        {coupon ? (
+          <button type="button" className="btn light small" onClick={() => { setCoupon(null); setCodeInput(""); }}>
+            Remove
+          </button>
+        ) : (
+          <button type="button" className="btn light small" disabled={!codeInput.trim() || checking} onClick={() => void checkCoupon(codeInput)}>
+            {checking ? "Checking…" : "Apply"}
+          </button>
+        )}
+      </div>
+      {couponMsg ? <p className="error" role="alert">{couponMsg}</p> : null}
+
+      <div className="rows">
+        {lines.map(({ product, qty }) => (
+          <div className="row" key={product.slug}>
+            <span>
+              {product.name} × {qty}
+            </span>
+            <span className="price">{inr(product.price * qty)}</span>
+          </div>
+        ))}
+        {coupon ? (
+          <div className="row">
+            <span>Coupon {coupon.code}</span>
+            <span className="price">−{inr(discount)}</span>
+          </div>
+        ) : null}
+        <div className="row">
+          <span>Shipping</span>
+          <span className="price">{shipping === 0 ? "Free" : inr(shipping)}</span>
+        </div>
+        <div className="row">
+          <span>Total</span>
+          <span className="total">{inr(total)}</span>
+        </div>
+      </div>
+
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <button className="btn" type="submit" disabled={busy || checking}>
+        {busy ? "Please wait…" : live ? `Pay ${inr(total)}` : `Place demo order · ${inr(total)}`}
+      </button>
+      <p className="muted" style={{ margin: 0 }}>
+        Prices include all taxes. By ordering you agree to our <Link href="/policies/terms">terms</Link> and{" "}
+        <Link href="/policies/returns">returns policy</Link>.
+      </p>
+    </form>
+  );
+}

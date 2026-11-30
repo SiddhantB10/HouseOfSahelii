@@ -1,0 +1,25 @@
+// Cloudflare Workers settings, used by "npm run preview" and "npm run deploy".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "house-of-sahelii",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": [
+    // Node.js APIs
+    "nodejs_compat",
+    // Allow fetch to public URLs only
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      // Must match "name" above
+      "service": "house-of-sahelii"
+    }
+  ],
+  "observability": { "enabled": true }
+}
