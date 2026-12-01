@@ -11,3 +11,9 @@ out
 next-env.d.ts
 cloudflare-env.d.ts
 .DS_Store
+
+# Local tools and render leftovers (not part of the site)
+graphify-out/
+.impeccable/hook.cache.json
+brand/*.log
+*.blend1

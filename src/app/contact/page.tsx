@@ -10,7 +10,6 @@ export default function ContactPage() {
   return (
     <main className="view narrow">
       <header className="hero">
-        <div className="eyebrow">Contact us</div>
         <h1>We would love to hear from you</h1>
         <p className="lede">
           Questions about an order, a gift idea, or bulk orders for an event? Write to us and we will reply soon.

@@ -75,7 +75,6 @@ export default async function PolicyPage({ params }: { params: Params }) {
   return (
     <main className="view narrow">
       <header className="hero">
-        <div className="eyebrow">House of Sahelii</div>
         <h1>{policy.title}</h1>
       </header>
       <section className="sheet glass prose">

@@ -29,32 +29,26 @@ export function SignOut() {
 }
 
 export function SignIn() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setState("busy");
+    setBusy(true);
     setError("");
-    const { error: err } = await supabaseBrowser().auth.signInWithOtp({
+    const { error: err } = await supabaseBrowser().auth.signInWithPassword({
       email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      password,
     });
     if (err) {
-      setError("We could not send the link. Check the address and try again in a minute.");
-      setState("idle");
-    } else {
-      setState("sent");
+      setError("That email and password do not match. Try again.");
+      setBusy(false);
+      return;
     }
-  }
-
-  if (state === "sent") {
-    return (
-      <p className="ok" role="status">
-        Check your inbox. We sent a sign-in link to {email.trim()}.
-      </p>
-    );
+    router.refresh();
   }
 
   return (
@@ -63,16 +57,26 @@ export function SignIn() {
         Email
         <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
+      <label className="field">
+        Password
+        <input
+          required
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
       {error ? (
         <p className="error" role="alert">
           {error}
         </p>
       ) : null}
-      <button className="btn" type="submit" disabled={state === "busy"}>
-        {state === "busy" ? "Sending…" : "Email me a sign-in link"}
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? "Signing in…" : "Sign in"}
       </button>
       <p className="muted" style={{ margin: 0 }}>
-        No password needed. You can also check out as a guest.
+        You can also check out as a guest.
       </p>
     </form>
   );

@@ -39,7 +39,6 @@ export default function WishlistPage() {
   return (
     <main className="view">
       <header className="hero">
-        <div className="eyebrow">Wishlist</div>
         <h1>{shown.length > 0 ? "Saved for later" : "Nothing saved yet"}</h1>
         {shown.length === 0 && products !== null ? (
           <p className="lede">Tap the heart on anything you love and it will wait for you here.</p>

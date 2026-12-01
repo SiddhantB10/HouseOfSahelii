@@ -8,6 +8,24 @@ import { inr } from "@/lib/config";
 
 export default function BagPage() {
   const { items, setQty } = useBag();
+
+  // The line fades and slides away first, so the change reads as "removed", not as a jump.
+  const remove = (key: string, el: HTMLElement | null) => {
+    const row = el?.closest<HTMLElement>(".bag-line");
+    if (!row || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setQty(key, 0);
+      return;
+    }
+    row
+      .animate(
+        [
+          { opacity: 1, transform: "translateX(0)" },
+          { opacity: 0, transform: "translateX(-24px)" },
+        ],
+        { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" },
+      )
+      .finished.then(() => setQty(key, 0));
+  };
   const { lines, unavailable, subtotal, shipping, total, loading, failed } = useBagProducts();
 
   // Drop lines that can no longer be bought (sold out, removed, or an option that no longer exists).
@@ -19,7 +37,6 @@ export default function BagPage() {
   return (
     <main className="view narrow">
       <header className="hero">
-        <div className="eyebrow">Your bag</div>
         <h1>{lines.length > 0 ? "Almost yours" : "Your bag is empty"}</h1>
       </header>
 
@@ -79,13 +96,17 @@ export default function BagPage() {
                     {inr(l.price)} each
                     {l.qty >= l.stock ? " · all we have" : l.stock <= 3 ? ` · only ${l.stock} left` : ""}
                   </div>
-                  <button type="button" className="link small-link" onClick={() => setQty(l.key, 0)}>
+                  <button type="button" className="link small-link" onClick={(e) => remove(l.key, e.currentTarget)}>
                     Remove
                   </button>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flex: "none" }}>
                   <div className="qty">
-                    <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => setQty(l.key, l.qty - 1)}>
+                    <button
+                      type="button"
+                      aria-label={`Remove one ${l.name}`}
+                      onClick={(e) => (l.qty <= 1 ? remove(l.key, e.currentTarget) : setQty(l.key, l.qty - 1))}
+                    >
                       −
                     </button>
                     <span aria-live="polite">{l.qty}</span>
@@ -99,7 +120,7 @@ export default function BagPage() {
                     </button>
                   </div>
                   <span className="price" style={{ minWidth: 70, textAlign: "right" }}>
-                    {inr(l.price * l.qty)}
+                    <span key={l.price * l.qty} className="num-tick">{inr(l.price * l.qty)}</span>
                   </span>
                 </div>
               </div>
@@ -109,15 +130,15 @@ export default function BagPage() {
           <div className="rows">
             <div className="row">
               <span>Subtotal</span>
-              <span className="price">{inr(subtotal)}</span>
+              <span className="price"><span key={subtotal} className="num-tick">{inr(subtotal)}</span></span>
             </div>
             <div className="row">
               <span>Shipping</span>
-              <span className="price">{shipping === 0 ? "Free" : inr(shipping)}</span>
+              <span className="price"><span key={shipping} className="num-tick">{shipping === 0 ? "Free" : inr(shipping)}</span></span>
             </div>
             <div className="row">
               <span>Total</span>
-              <span className="total">{inr(total)}</span>
+              <span className="total"><span key={total} className="num-tick">{inr(total)}</span></span>
             </div>
           </div>
 

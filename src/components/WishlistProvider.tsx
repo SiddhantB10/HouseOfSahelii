@@ -1,7 +1,7 @@
 "use client";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { hasSupabase } from "@/lib/config";
-import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Wishlist = { slugs: string[]; has: (slug: string) => boolean; toggle: (slug: string) => void; ready: boolean };
 
@@ -21,6 +21,13 @@ function loadLocal(): string[] {
   }
 }
 
+// The Supabase client is large; load it only when the store is connected, after the page.
+let client: Promise<SupabaseClient> | null = null;
+function supabase(): Promise<SupabaseClient> {
+  client ??= import("@/lib/supabase/browser").then((m) => m.supabaseBrowser());
+  return client;
+}
+
 /**
  * Saved items. Guests keep them in this browser; signed-in customers also keep them
  * in their account, so they follow them to other devices.
@@ -29,22 +36,24 @@ export default function WishlistProvider({ children }: { children: React.ReactNo
   const [slugs, setSlugs] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const userId = useRef<string | null>(null);
+  const current = useRef<string[]>([]);
+  current.current = slugs;
 
   useEffect(() => {
     const local = loadLocal();
     setSlugs(local);
     setReady(true);
     if (!hasSupabase) return;
-    const supabase = supabaseBrowser();
     void (async () => {
-      const { data } = await supabase.auth.getUser();
+      const sb = await supabase();
+      const { data } = await sb.auth.getUser();
       if (!data.user) return;
       userId.current = data.user.id;
-      const { data: rows } = await supabase.from("wishlist_items").select("product_slug");
+      const { data: rows } = await sb.from("wishlist_items").select("product_slug");
       const remote = (rows ?? []).map((r: { product_slug: string }) => r.product_slug);
       const missing = local.filter((s) => !remote.includes(s));
       if (missing.length) {
-        await supabase
+        await sb
           .from("wishlist_items")
           .upsert(missing.map((s) => ({ user_id: data.user.id, product_slug: s })), { ignoreDuplicates: true });
       }
@@ -62,17 +71,18 @@ export default function WishlistProvider({ children }: { children: React.ReactNo
   }, [slugs, ready]);
 
   const toggle = useCallback((slug: string) => {
-    setSlugs((prev) => {
-      const on = !prev.includes(slug);
-      const uid = userId.current;
-      if (uid && hasSupabase) {
-        const table = supabaseBrowser().from("wishlist_items");
-        void (on
+    const on = !current.current.includes(slug);
+    // Saved to the account once per tap (outside the state update, which React may run twice)
+    const uid = userId.current;
+    if (uid && hasSupabase) {
+      void supabase().then((sb) => {
+        const table = sb.from("wishlist_items");
+        return on
           ? table.upsert({ user_id: uid, product_slug: slug }, { ignoreDuplicates: true })
-          : table.delete().eq("user_id", uid).eq("product_slug", slug));
-      }
-      return on ? [slug, ...prev] : prev.filter((s) => s !== slug);
-    });
+          : table.delete().eq("user_id", uid).eq("product_slug", slug);
+      });
+    }
+    setSlugs((prev) => (on ? [slug, ...prev.filter((s) => s !== slug)] : prev.filter((s) => s !== slug)));
   }, []);
 
   const value = useMemo<Wishlist>(

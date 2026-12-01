@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CategoryChips } from "@/components/CategoryNav";
 import DemoBanner from "@/components/DemoBanner";
 import ProductCard from "@/components/ProductCard";
 import ShopControls from "@/components/ShopControls";
-import { getCategory, listCategories } from "@/lib/products";
+import { getCategory } from "@/lib/products";
 import { readRefine, refine } from "@/lib/refine";
 
 // Always fresh: products, prices and stock come straight from the database.
@@ -25,30 +24,30 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { category: slug } = await params;
   const r = readRefine(await searchParams);
-  const [found, categories] = await Promise.all([getCategory(slug), listCategories()]);
+  const found = await getCategory(slug);
   if (!found) notFound();
   const { category } = found;
   const products = refine(found.products, r);
 
   return (
     <main className="view">
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/shop">Shop</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{category.name}</span>
+      </nav>
       <header className="hero">
-        <div className="eyebrow">
-          <Link href="/shop" style={{ textDecoration: "none" }}>
-            The shop
-          </Link>
-        </div>
         <h1>{category.name}</h1>
         <p className="lede">{category.blurb}</p>
       </header>
 
       <DemoBanner />
 
-      <CategoryChips categories={categories} current={category.slug} />
-
       {found.products.length > 0 ? (
         <>
-          <ShopControls count={products.length} />
+          <ShopControls />
           {products.length > 0 ? (
             <div className="cards">
               {products.map((p) => (

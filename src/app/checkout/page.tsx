@@ -40,7 +40,6 @@ export default async function CheckoutPage() {
   return (
     <main className="view narrow">
       <header className="hero">
-        <div className="eyebrow">Checkout</div>
         <h1>Where should we send it?</h1>
       </header>
       <CheckoutForm initial={initial} saved={saved} signedIn={Boolean(user)} live={liveCheckout} />

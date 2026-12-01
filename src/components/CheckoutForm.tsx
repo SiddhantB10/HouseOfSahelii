@@ -290,7 +290,7 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         </label>
         <label className="field">
           Mobile number
-          <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10 digits" value={c.phone} onChange={set("phone")} />
+          <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10 digits" pattern="(\+?91[ \-]?|0)?[6-9][0-9]{4}[ \-]?[0-9]{5}" title="A 10-digit Indian mobile number" value={c.phone} onChange={set("phone")} />
         </label>
         <label className="field wide">
           Address (house number, street)
@@ -357,12 +357,12 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         {coupon ? (
           <div className="row">
             <span>Coupon {coupon.code}</span>
-            <span className="price">−{inr(discount)}</span>
+            <span className="price"><span key={discount} className="num-tick">{`−${inr(discount)}`}</span></span>
           </div>
         ) : null}
         <div className="row">
           <span>Shipping</span>
-          <span className="price">{shipping - codFee === 0 ? "Free" : inr(shipping - codFee)}</span>
+          <span className="price"><span key={shipping - codFee} className="num-tick">{shipping - codFee === 0 ? "Free" : inr(shipping - codFee)}</span></span>
         </div>
         {codFee ? (
           <div className="row">
@@ -372,7 +372,7 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         ) : null}
         <div className="row">
           <span>Total</span>
-          <span className="total">{inr(total)}</span>
+          <span className="total"><span key={total} className="num-tick">{inr(total)}</span></span>
         </div>
       </div>
 

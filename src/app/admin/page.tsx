@@ -11,7 +11,6 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
   return (
     <main className="view narrow">
       <header className="hero">
-        <div className="eyebrow">Store admin</div>
         <h1>{title}</h1>
       </header>
       <section className="sheet glass">{children}</section>
@@ -46,7 +45,6 @@ export default async function AdminPage() {
   return (
     <main className="view wide">
       <header className="hero">
-        <div className="eyebrow">Store admin</div>
         <h1>Your shop at a glance</h1>
       </header>
       <AdminPanel demo={!hasSupabaseAdmin} canUpload={hasR2} canShip={hasShiprocket} seller={seller()} />

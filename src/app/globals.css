@@ -1,20 +1,54 @@
 @import "tailwindcss";
 
+/* Numbers look the same everywhere: digits and the rupee sign always come from Jost (the body
+   face), even inside serif headings. The serif's old-style numerals dip below the line and read
+   as a different typeface. Listed first in --display, this face supplies only those characters. */
+@font-face {
+  font-family: "HOS Numerals";
+  font-style: normal;
+  font-weight: 300 500;
+  size-adjust: 92%;
+  font-display: swap;
+  src: url("/fonts/jost-latin.woff2") format("woff2");
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "HOS Numerals";
+  font-style: normal;
+  font-weight: 300 500;
+  size-adjust: 92%;
+  font-display: swap;
+  src: url("/fonts/jost-latin-ext.woff2") format("woff2");
+  unicode-range: U+20B9;
+}
+
 /* Design ported from the House of Sahelii shop prototype:
    one fixed full-screen app (drifting grainy gradient, glass nav, scrolling pages).
    The whole app is the "paper" that burns away when an account is deleted. */
 
 :root {
   --wine: #4A1230; --wine-deep: #2C0A1C; --gold: #C9962B; --blush: #F7DDD8; --cream: #FFF7EC; --rose: #E58FA6;
-  --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --display: "HOS Numerals", "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
   --body: "Jost", "Avenir Next", "Segoe UI", sans-serif;
+  /* Money and counts: the body face, with figures that line up in columns */
+  --numbers: var(--body);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.05 0 0 0 0 0.1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Secondary text. Solid colour, not opacity, so it stays readable on glass (about 8:1 on cream). */
+  --ink-soft: #6B3A52;
+  /* One smooth deceleration for every UI movement (no bounce). */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  /* Exits: short and accelerating, so things leave faster than they arrive. */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  /* Durations: feedback, routine state change, layout and overlays. */
+  --dur-1: 140ms;
+  --dur-2: 240ms;
+  --dur-3: 420ms;
   color-scheme: light;
 }
 
 @layer base {
   html, body { height: 100%; margin: 0; overflow: hidden; }
-  body { background: var(--wine-deep); color: var(--wine); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+  body { background: var(--wine-deep); color: var(--wine); font-family: var(--body); font-variant-numeric: lining-nums; font-size: 17px; line-height: 1.5; }
   :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   h1 { font-family: var(--display); font-weight: 600; font-size: clamp(34px, 5.5vw, 58px); line-height: 1.04; margin: 0; text-wrap: balance; }
   h1 em { font-weight: 500; }
@@ -47,10 +81,10 @@
   /* drifting grainy gradient behind everything */
   .bg { position: absolute; inset: 0; overflow: hidden; }
   .bg i { position: absolute; border-radius: 50%; filter: blur(70px); will-change: transform; }
-  .bg i:nth-child(1) { width: 60vmax; height: 60vmax; left: -15vmax; top: -20vmax; background: var(--rose); opacity: .75; animation: d1 22s ease-in-out infinite alternate; }
-  .bg i:nth-child(2) { width: 50vmax; height: 50vmax; right: -12vmax; top: 10vh; background: var(--gold); opacity: .55; animation: d2 26s ease-in-out infinite alternate; }
-  .bg i:nth-child(3) { width: 55vmax; height: 55vmax; left: 20vw; bottom: -30vmax; background: var(--wine); opacity: .6; animation: d3 30s ease-in-out infinite alternate; }
-  .bg i:nth-child(4) { width: 34vmax; height: 34vmax; left: 35vw; top: 20vh; background: var(--blush); opacity: .9; animation: d2 18s ease-in-out infinite alternate-reverse; }
+  .bg i:nth-child(1) { width: 60vmax; height: 60vmax; left: -15vmax; top: -20vmax; background: var(--rose); opacity: .6; animation: d1 60s ease-in-out infinite alternate; }
+  .bg i:nth-child(2) { width: 50vmax; height: 50vmax; right: -12vmax; top: 10vh; background: var(--gold); opacity: .45; animation: d2 70s ease-in-out infinite alternate; }
+  .bg i:nth-child(3) { width: 55vmax; height: 55vmax; left: 20vw; bottom: -30vmax; background: var(--wine); opacity: .42; animation: d3 80s ease-in-out infinite alternate; }
+  .bg i:nth-child(4) { width: 34vmax; height: 34vmax; left: 35vw; top: 20vh; background: var(--blush); opacity: .7; animation: d2 55s ease-in-out infinite alternate-reverse; }
   .grain { position: absolute; inset: 0; background-image: var(--grain); mix-blend-mode: multiply; opacity: .55; pointer-events: none; }
 
   /* liquid glass surfaces */
@@ -74,57 +108,65 @@
   .nav a.tab[aria-current="page"] { background: var(--wine); color: var(--cream); }
   .count { display: inline-block; min-width: 22px; text-align: center; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--wine-deep); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-  .view { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; animation: rise .6s cubic-bezier(.16,1,.3,1); }
+  .view { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; animation: rise var(--dur-3) var(--ease-out); }
   .view.narrow { max-width: 640px; }
   .hero { text-align: center; display: grid; gap: 8px; justify-items: center; }
   .hero h1 { max-width: 18ch; }
   .eyebrow { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; font-weight: 500; }
   .lede { margin: 0; font-weight: 300; max-width: 52ch; }
-  .muted { opacity: .75; font-size: 15px; }
-  .note { text-align: center; font-size: 13px; opacity: .75; margin: 0; }
+  .muted { color: var(--ink-soft); font-size: 15px; }
+  .note { text-align: center; font-size: 14px; color: var(--ink-soft); margin: 0; }
 
   /* product cards: a sideways rail on the home page, a grid in the shop */
-  .rail { display: flex; gap: 24px; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 16px 80px; margin: 0 -16px -44px; scrollbar-width: none; perspective: 1200px; }
+  .rail { display: flex; gap: 16px; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; padding: 4px 16px 20px; margin: 0 -16px -12px; scrollbar-width: none; }
   .rail::-webkit-scrollbar { display: none; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px; perspective: 1400px; }
-  .cards .card { max-width: none; }
+  .rail .card { flex: 0 0 clamp(170px, 42vw, 250px); scroll-snap-align: start; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
   .card {
-    --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 0%;
-    position: relative; flex: 0 0 340px; max-width: calc(100vw - 48px); height: 470px; border-radius: 32px; overflow: hidden; scroll-snap-align: center;
-    transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s cubic-bezier(.16,1,.3,1);
-    box-shadow: 0 40px 60px -30px rgba(44,10,28,.6);
-    animation: cardin .8s cubic-bezier(.16,1,.3,1) backwards;
+    position: relative; display: flex; flex-direction: column; border-radius: 24px; padding: 8px;
+    transition: box-shadow var(--dur-3) var(--ease-out);
   }
-  .card:nth-child(2) { animation-delay: .08s; } .card:nth-child(3) { animation-delay: .16s; } .card:nth-child(n+4) { animation-delay: .22s; }
+  @media (hover: hover) {
+    .card:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 28px 44px -24px rgba(74,18,48,.55); }
+    .card:hover .card-media .art { transform: scale(1.045); }
+  }
+  .card-media { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; }
+  .card[data-soldout] .card-media { filter: saturate(.35); opacity: .75; }
+  .card-body { display: grid; gap: 3px; padding: 12px 6px 4px; align-content: start; flex: 1; }
+  .card h3 { font-size: 21px; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card h3 a { text-decoration: none; }
+  .card-action { margin-top: 10px; min-height: 40px; display: flex; align-items: center; }
+  .card-choose { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; background: #fff; text-decoration: none; font-weight: 500; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 20px -8px rgba(0,0,0,.25); }
+  .card .art svg { width: 46%; top: 50%; animation: none; }
+  .card .art i { animation: none; }
+  .badge {
+    position: absolute; top: 10px; left: 10px; z-index: 2; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+    color: var(--wine); background: rgba(255,255,255,.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
   .art { position: absolute; inset: 0; overflow: hidden; color: var(--cream); display: block; }
   .art i { position: absolute; border-radius: 50%; filter: blur(34px); }
-  .art i:nth-child(1) { width: 85%; aspect-ratio: 1; left: -20%; top: -12%; animation: d1 9s ease-in-out infinite alternate; }
-  .art i:nth-child(2) { width: 80%; aspect-ratio: 1; right: -25%; top: 22%; animation: d2 11s ease-in-out infinite alternate; }
-  .art i:nth-child(3) { width: 70%; aspect-ratio: 1; left: 10%; bottom: -5%; animation: d3 13s ease-in-out infinite alternate; }
-  .art svg { position: absolute; left: 50%; top: 34%; width: 190px; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 18px rgba(44,10,28,.35)); animation: bob 6s ease-in-out infinite alternate; }
+  .art i:nth-child(1) { width: 85%; aspect-ratio: 1; left: -20%; top: -12%; animation: d1 30s ease-in-out infinite alternate; }
+  .art i:nth-child(2) { width: 80%; aspect-ratio: 1; right: -25%; top: 22%; animation: d2 36s ease-in-out infinite alternate; }
+  .art i:nth-child(3) { width: 70%; aspect-ratio: 1; left: 10%; bottom: -5%; animation: d3 42s ease-in-out infinite alternate; }
+  .art svg { position: absolute; left: 50%; top: 34%; width: 190px; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 18px rgba(44,10,28,.35)); }
   .art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
   .art-a .art { background: var(--wine); } .art-a .art i:nth-child(1) { background: var(--rose); } .art-a .art i:nth-child(2) { background: var(--gold); } .art-a .art i:nth-child(3) { background: #8A2A5C; }
   .art-b .art { background: var(--gold); } .art-b .art i:nth-child(1) { background: var(--blush); } .art-b .art i:nth-child(2) { background: var(--wine); } .art-b .art i:nth-child(3) { background: #F0B45A; }
   .art-c .art { background: var(--rose); } .art-c .art i:nth-child(1) { background: var(--wine); } .art-c .art i:nth-child(2) { background: var(--cream); } .art-c .art i:nth-child(3) { background: var(--gold); }
-  .panel { position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 24px; padding: 14px 12px 12px; display: grid; gap: 4px; }
-  .meta { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; gap: 8px; }
-  .cat { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; }
+  .cat { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; color: var(--ink-soft); }
   .price { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .price s { opacity: .6; font-weight: 400; margin-right: 6px; }
-  .card h3 { padding: 0 6px; }
-  .card h3 a { text-decoration: none; }
-  .stage { height: 58px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
-  .sheen { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255,255,255,.38), transparent 65%); mix-blend-mode: soft-light; }
+  .price s { color: var(--ink-soft); font-weight: 400; margin-left: 6px; }
   .soldout { font-size: 15px; font-weight: 500; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.6); }
 
   /* category tiles on the Shop page */
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
-  .tile { position: relative; display: block; height: 210px; border-radius: 26px; overflow: hidden; text-decoration: none; box-shadow: 0 24px 40px -24px rgba(44,10,28,.6); transition: transform .4s cubic-bezier(.16,1,.3,1); }
-  .tile:hover { transform: translateY(-4px) scale(1.02); }
-  .tile .art svg { width: 104px; top: 38%; }
+  .tile { position: relative; display: block; height: 190px; border-radius: 24px; overflow: hidden; text-decoration: none; box-shadow: 0 20px 34px -24px rgba(44,10,28,.55); transition: box-shadow var(--dur-3) var(--ease-out); }
+  @media (hover: hover) { .tile:hover .art svg { transform: translate(-50%, -56%); } }
+  .tile .art svg { width: 96px; top: 38%; }
+  .tile .art i { display: none; }
   .tile-label { position: absolute; left: 8px; right: 8px; bottom: 8px; border-radius: 18px; padding: 9px 14px; display: grid; }
   .tile-label b { font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.15; }
-  .tile-label small { font-size: 13px; opacity: .8; }
+  .tile-label small { font-size: 13px; color: var(--ink-soft); }
 
   /* glass panels, forms and buttons used by the other pages */
   .sheet { border-radius: 32px; padding: 30px; display: grid; gap: 22px; }
@@ -149,7 +191,7 @@
   .rows { display: grid; }
   .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(74,18,48,.15); }
   .row:last-child { border-bottom: 0; }
-  .total { font-family: var(--display); font-weight: 600; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .total { font-family: var(--numbers); font-weight: 500; font-size: 26px; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
   .qty { display: inline-flex; align-items: center; gap: 4px; }
   .qty button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.75); font: inherit; font-size: 20px; color: inherit; cursor: pointer; }
   .qty span { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -168,15 +210,15 @@
   /* account */
   .who { display: flex; gap: 16px; align-items: center; }
   .avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--wine); color: var(--cream); font-family: var(--display); font-size: 32px; flex: none; }
-  .who p { margin: 0; font-size: 15px; opacity: .75; overflow-wrap: anywhere; }
+  .who p { margin: 0; font-size: 15px; color: var(--ink-soft); overflow-wrap: anywhere; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
   .stats div { background: rgba(255,255,255,.5); border-radius: 18px; padding: 12px 14px; }
-  .stats dt { font-size: 13px; opacity: .75; }
-  .stats dd { margin: 0; font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stats dt { font-size: 13px; color: var(--ink-soft); }
+  .stats dd { margin: 0; font-family: var(--numbers); font-weight: 500; font-size: 28px; line-height: 1.15; font-variant-numeric: lining-nums tabular-nums; }
   .danger { border-top: 1px solid rgba(74,18,48,.2); padding-top: 22px; display: grid; gap: 8px; justify-items: start; }
   .danger h3 { font-size: 28px; }
   .danger p { margin: 0; font-weight: 300; max-width: 44ch; }
-  .danger .hint { font-size: 13px; opacity: .7; }
+  .danger .hint { font-size: 13px; color: var(--ink-soft); }
   .burn-hold {
     --p: 0; position: relative; overflow: hidden; margin-top: 8px;
     font-size: 16px; font-weight: 500; line-height: 1; font-family: inherit;
@@ -195,10 +237,10 @@
   .footer a:hover { text-decoration: underline; }
 
   /* wishlist hearts */
-  .wish { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 0; color: var(--wine); cursor: pointer; transition: transform .3s cubic-bezier(.34,1.4,.64,1); }
+  .wish { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 0; color: var(--wine); cursor: pointer; transition: transform .3s var(--ease-out); }
   .wish:hover { transform: scale(1.08); }
   .wish[aria-pressed="true"] { color: #C2185B; }
-  .wish.on-card { position: absolute; top: 14px; right: 14px; z-index: 2; }
+  .wish.on-card { position: absolute; top: 8px; right: 8px; z-index: 2; width: 40px; height: 40px; }
   .nav a.icon-tab { display: inline-grid; place-items: center; padding: 10px 12px; }
   .nav a.icon-tab svg { display: block; }
 
@@ -262,7 +304,7 @@
   /* ===== Add to bag button ===== */
   .atb {
     --atb-ink: #4A1230; --atb-surface: #FFFFFF; --atb-accent: #C9962B; --atb-h: 46px;
-    --atb-spring: cubic-bezier(.34, 1.4, .64, 1);
+    --atb-spring: var(--ease-out);
     position: relative; display: inline-block; height: var(--atb-h);
     font-family: inherit; font-size: 15px; font-weight: 500; color: var(--atb-ink);
     -webkit-tap-highlight-color: transparent;
@@ -274,14 +316,14 @@
     position: absolute; top: 0; left: 50%; width: max-content; height: 100%;
     display: flex; align-items: center; white-space: nowrap;
     opacity: 0; visibility: hidden; pointer-events: none;
-    transform: translateX(-50%) scale(.82); filter: blur(6px);
-    transition: opacity .2s ease, filter .2s ease, transform .45s var(--atb-spring), visibility 0s .2s;
+    transform: translateX(-50%) scale(.92);
+    transition: opacity .2s ease, transform .35s var(--atb-spring), visibility 0s .2s;
   }
   .atb[data-state="idle"] [data-view="idle"],
   .atb[data-state="open"] [data-view="open"] {
     opacity: 1; visibility: visible; pointer-events: auto;
-    transform: translateX(-50%) scale(1); filter: blur(0);
-    transition-delay: .06s, .06s, .06s, 0s;
+    transform: translateX(-50%) scale(1);
+    transition-delay: .05s, .05s, 0s;
   }
   .atb-shadow { box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 20px -8px rgba(0,0,0,.25); }
   .atb-add { gap: 10px; padding: 0 20px 0 7px; background: var(--atb-surface); border-radius: 999px; }
@@ -305,11 +347,9 @@
 @keyframes d1 { to { transform: translate(22vw, 18vh) scale(1.2); } }
 @keyframes d2 { to { transform: translate(-26vw, 22vh) scale(.85); } }
 @keyframes d3 { to { transform: translate(-18vw, -30vh) scale(1.25); } }
-@keyframes rise { from { transform: translateY(18px) scale(.985); filter: blur(6px); } }
-@keyframes cardin { from { transform: translateY(40px) rotateY(-14deg) scale(.92); filter: blur(8px); } }
-@keyframes bob { to { transform: translate(-50%, -54%) rotate(3deg); } }
-@keyframes atb-up { from { opacity: 0; transform: translateY(70%); filter: blur(3px); } }
-@keyframes atb-down { from { opacity: 0; transform: translateY(-70%); filter: blur(3px); } }
+@keyframes rise { from { transform: translateY(10px); opacity: 0; } }
+@keyframes atb-up { from { opacity: 0; transform: translateY(60%); } }
+@keyframes atb-down { from { opacity: 0; transform: translateY(-60%); } }
 
 /* Printing (invoices): show only the invoice, on white paper, without the fixed app frame. */
 @media print {
@@ -352,14 +392,7 @@
   .search-pop { position: absolute; z-index: 6; top: 84px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 560px); border-radius: 999px; padding: 6px 6px 6px 18px; display: flex; align-items: center; gap: 10px; }
   .search-pop input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--wine); background: none; border: 0; outline: none; }
   .tag { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: var(--wine-deep); }
-  .badge { position: absolute; top: 18px; left: 16px; z-index: 2; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 6px 12px; border-radius: 999px; }
-  .atb-choose { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; text-decoration: none; font-weight: 500; font-size: 15px; box-shadow: 0 8px 20px -8px rgba(0,0,0,.25); }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-radius: 24px; padding: 10px 14px; }
-  .controls-count { margin-right: auto; font-size: 14px; opacity: .8; }
-  .control select { font: inherit; font-size: 14px; color: var(--wine); background: rgba(255,255,255,.7); border: 1px solid rgba(74,18,48,.2); border-radius: 999px; padding: 8px 12px; }
-  .check-control { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
-  .check-control input { accent-color: var(--wine); width: 18px; height: 18px; }
-  .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; opacity: .8; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--ink-soft); }
   .crumbs a { text-decoration: none; }
   .gallery { display: grid; gap: 12px; }
   .gal-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--wine); cursor: pointer; z-index: 2; }
@@ -368,7 +401,7 @@
   .thumb { padding: 0; border: 2px solid transparent; border-radius: 16px; background: none; cursor: pointer; }
   .thumb[aria-current="true"] { border-color: var(--wine); }
   .buybox { display: grid; gap: 14px; }
-  .buybox .mrp { font-size: .6em; opacity: .55; margin-left: 10px; font-weight: 400; }
+  .buybox .mrp { font-size: .6em; color: var(--ink-soft); margin-left: 10px; font-weight: 400; }
   .buybox .off { font-family: var(--body); font-size: 14px; font-weight: 600; color: #1F6B4A; margin-left: 10px; }
   .options { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
   .options legend { font-size: 14px; margin-bottom: 8px; }
@@ -383,11 +416,11 @@
   .perks { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }
   .ship-bar { display: grid; gap: 8px; font-size: 15px; }
   .ship-track { height: 8px; border-radius: 999px; background: rgba(74,18,48,.12); overflow: hidden; }
-  .ship-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--wine)); transition: width .5s; }
+  .ship-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--wine)); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
   .bag-line { align-items: flex-start; }
   .bag-thumb { position: relative; flex: none; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; }
   .bag-thumb .art svg { width: 40px; top: 50%; }
-  .small-link { font-size: 13px; padding: 2px 0; opacity: .75; }
+  .small-link { font-size: 13px; padding: 2px 0; color: var(--ink-soft); }
   .trust { text-align: center; }
   .pay-choice { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
   .pay-choice legend { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
@@ -395,10 +428,10 @@
   .pay-option[data-on] { border-color: var(--wine); box-shadow: 0 0 0 1px var(--wine); }
   .pay-option[data-disabled] { opacity: .55; cursor: not-allowed; }
   .pay-option input { accent-color: var(--wine); width: 18px; height: 18px; margin-top: 3px; }
-  .pay-option span { display: grid; } .pay-option small { font-size: 13px; opacity: .8; }
+  .pay-option span { display: grid; } .pay-option small { font-size: 13px; color: var(--ink-soft); }
   .home-hero .lede { margin-top: 4px; }
   .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
-  ul.trust { list-style: none; margin: 0; padding: 16px; border-radius: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  ul.trust { list-style: none; margin: 0; padding: 16px; border-radius: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 40%), 1fr)); gap: 14px 12px; }
   ul.trust li { display: grid; text-align: center; font-size: 14px; }
   ul.trust b { font-family: var(--display); font-size: 20px; }
   .home-section { display: grid; gap: 16px; }
@@ -408,5 +441,529 @@
 }
 @media (max-width: 560px) {
   .nav .icon-tab { padding: 10px 8px; }
-  .controls-count { width: 100%; }
 }
+
+/* ===== 3D rose gold logo in the home hero ===== */
+@layer components {
+  .logo3d {
+    position: relative; width: clamp(150px, 26vw, 230px); aspect-ratio: 520 / 757; margin: 0 auto 4px;
+    cursor: grab; touch-action: pan-y; /* sideways swipes turn it, vertical swipes still scroll */
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    filter: drop-shadow(0 26px 30px rgba(44,10,28,.35));
+  }
+  .logo3d[data-dragging] { cursor: grabbing; }
+  .logo3d:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 24px; }
+  .logo3d > canvas, .logo3d-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .logo3d-poster { object-fit: contain; transition: opacity .5s ease; }
+  .logo3d > canvas { opacity: 0; transition: opacity .6s ease; }
+  .logo3d[data-live] > canvas { opacity: 1; }
+  .logo3d[data-live] .logo3d-poster { opacity: 0; }
+}
+@media (max-width: 560px) {
+  .logo3d { width: clamp(130px, 40vw, 170px); }
+}
+
+/* ===== Compact add-to-bag (cards), phone grid, bag lines, sticky buy bar, chip row ===== */
+@layer components {
+  .atb-compact { --atb-h: 38px; font-size: 14px; }
+  .atb-compact .atb-add { gap: 8px; padding: 0 16px 0 5px; }
+  .atb-compact .atb-bag { width: 28px; height: 28px; }
+  .atb-compact .atb-bag svg { width: 15px; height: 15px; }
+  .atb-compact .atb-view[data-view="open"] { gap: 6px; }
+  .atb-compact .atb-qty { width: 22px; font-size: 16px; }
+  /* Let wide children shrink instead of pushing the page sideways */
+  .view > * { min-width: 0; }
+
+  /* Sticky price + Add to bag on phones, once the buy box scrolls away */
+  .buybar {
+    position: fixed; z-index: 6; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px;
+    transform: translateY(140%); transition: transform .35s var(--ease-out);
+  }
+  .buybar[data-show] { transform: none; }
+  .buybar-text { display: grid; min-width: 0; flex: 1; line-height: 1.2; }
+  .buybar-text b { font-family: var(--display); font-weight: 600; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .buybar-text span { font-size: 14px; font-variant-numeric: tabular-nums; }
+}
+@media (min-width: 761px) {
+  .buybar { display: none; }
+}
+@media (max-width: 560px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card { padding: 6px; border-radius: 20px; }
+  .card-media { border-radius: 15px; }
+  .card-body { padding: 10px 4px 2px; }
+  .card h3 { font-size: 18px; }
+  .card .cat { font-size: 11px; letter-spacing: .08em; }
+  .rail .card { flex-basis: 44vw; }
+  .badge { top: 8px; left: 8px; font-size: 11px; padding: 4px 8px; }
+  .wish.on-card { top: 6px; right: 6px; width: 36px; height: 36px; }
+  /* Category chips: one swipeable row so products show sooner */
+  nav.chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; }
+  nav.chips::-webkit-scrollbar { display: none; }
+  nav.chips .chip { flex: none; }
+  /* Bag lines: quantity and price drop under the name on narrow screens */
+  .bag-line { flex-wrap: wrap; }
+  .bag-line > div:last-child { width: 100%; justify-content: space-between; padding-left: 76px; }
+}
+
+
+/* =====================================================================
+   Motion system
+   One idea carried everywhere: light moving across glass. Glass you can act on catches
+   a soft highlight under the pointer; state changes glide rather than jump; arrivals ease
+   out, exits are quicker. Timing: --dur-1 feedback, --dur-2 state, --dur-3 layout/overlay.
+   ===================================================================== */
+@layer components {
+  /* Browser surfaces in the brand's colours */
+  ::selection { background: var(--wine); color: var(--cream); }
+  html { accent-color: var(--wine); caret-color: var(--wine); }
+  .scroll { scrollbar-width: thin; scrollbar-color: rgba(74,18,48,.32) transparent; }
+  .scroll::-webkit-scrollbar { width: 10px; }
+  .scroll::-webkit-scrollbar-thumb { background: rgba(74,18,48,.28); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+
+  /* Glass glint: light that follows the pointer across glass (mouse only, set by <Motion />) */
+  .glint::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+    background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,.5), rgba(255,255,255,0) 62%);
+    mix-blend-mode: soft-light; opacity: 0; transition: opacity var(--dur-3) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glint:hover::after { opacity: 1; }
+  }
+
+  /* Nav: one dark pill glides to the current tab */
+  .nav-pill {
+    position: absolute; top: 0; left: 0; z-index: 0; border-radius: 999px; pointer-events: none; opacity: 0;
+    background: var(--wine); box-shadow: 0 8px 18px -10px rgba(44,10,28,.7);
+  }
+  .nav[data-pill-ready] .nav-pill {
+    transition: transform var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out),
+      opacity var(--dur-2) ease, background-color var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out);
+  }
+  .nav > :not(.nav-pill) { position: relative; z-index: 1; }
+  .nav a.tab[aria-current="page"] { background: transparent; color: var(--cream); }
+  .nav .tab { color: inherit; transition: color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
+  .nav button.tab { padding: 10px 12px; border-radius: 999px; }
+  @media (hover: hover) {
+    .nav .tab:not([aria-current="page"]):hover { background-color: rgba(255,255,255,.5); }
+  }
+
+  /* Press and hover feedback on everything you can tap */
+  .btn, .chip, .option, .card-choose, .qty button, .gal-nav, .thumb, .pay-option, .toast-link, .link {
+    transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out),
+      color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  }
+  .btn:active:not(:disabled), .chip:active, .option:active, .card-choose:active, .qty button:active:not(:disabled),
+  .gal-nav:active, .thumb:active, .toast-link:active { transform: scale(.96); }
+  .wish:active { transform: scale(.9); }
+  @media (hover: hover) {
+    .btn:not(.light):hover:not(:disabled) { background-color: #5e1a3e; }
+    .btn.light:hover:not(:disabled) { background-color: rgba(255,255,255,.9); }
+    .chip:not([aria-current="true"]):hover { background-color: rgba(255,255,255,.82); }
+    .option:not([aria-pressed="true"]):hover { border-color: rgba(74,18,48,.6); }
+    .card-choose:hover, .qty button:hover:not(:disabled) { background-color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 10px 22px -8px rgba(74,18,48,.35); }
+    .gal-nav:hover { background-color: rgba(255,255,255,.85); }
+  }
+  .chip[aria-current="true"], .option[aria-pressed="true"] { transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out); }
+
+  /* Cards: photo eases in scale on hover; a list arrives as a short cascade */
+  .card-media .art { transition: transform .6s var(--ease-out); }
+  .cards > .card, .rail > .card { animation: card-in var(--dur-3) var(--ease-out) backwards; }
+  .cards > .card:nth-child(2), .rail > .card:nth-child(2) { animation-delay: 30ms; }
+  .cards > .card:nth-child(3), .rail > .card:nth-child(3) { animation-delay: 60ms; }
+  .cards > .card:nth-child(4), .rail > .card:nth-child(4) { animation-delay: 90ms; }
+  .cards > .card:nth-child(5), .rail > .card:nth-child(5) { animation-delay: 120ms; }
+  .cards > .card:nth-child(6), .rail > .card:nth-child(6) { animation-delay: 150ms; }
+  .cards > .card:nth-child(7), .rail > .card:nth-child(7) { animation-delay: 180ms; }
+  .cards > .card:nth-child(n+8), .rail > .card:nth-child(n+8) { animation-delay: 210ms; }
+  .tile .art svg { transition: transform var(--dur-3) var(--ease-out); }
+
+  /* Product gallery: photos cross-fade; the chosen thumbnail is outlined */
+  .gal-frame { position: absolute; inset: 0; display: block; animation: frame-in var(--dur-3) var(--ease-out); }
+  .gal-nav { display: grid; place-items: center; }
+  .thumb[aria-current="true"] { box-shadow: 0 6px 14px -8px rgba(74,18,48,.6); }
+
+  /* Search: drops in under the nav, leaves quicker */
+  .search-pop { animation: search-in var(--dur-2) var(--ease-out); }
+  .search-pop[data-closing] { animation: search-out 160ms var(--ease-in) forwards; }
+
+  /* "Added to your bag" note */
+  .toast-region {
+    position: fixed; z-index: 7; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    pointer-events: none; width: max-content; max-width: calc(100vw - 32px); transition: bottom var(--dur-3) var(--ease-out);
+  }
+  body:has(.buybar[data-show]) .toast-region { bottom: 88px; }
+  .toast {
+    pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 14px; border-radius: 999px;
+    font-size: 15px; font-weight: 500; white-space: nowrap; animation: toast-in var(--dur-3) var(--ease-out);
+  }
+  .toast svg { color: #1F6B4A; flex: none; }
+  .toast-link { padding: 8px 14px; border-radius: 999px; background: var(--wine); color: var(--cream); text-decoration: none; font-size: 14px; }
+  .toast[data-leaving] { animation: toast-out 200ms var(--ease-in) forwards; }
+
+  /* Count and progress glide instead of snapping */
+  .count { transition: background-color var(--dur-2) var(--ease-out); }
+  .buybar { transition: transform var(--dur-3) var(--ease-out); }
+}
+
+@keyframes card-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes frame-in { from { opacity: 0; transform: scale(1.02); } }
+@keyframes search-in { from { opacity: 0; transform: translate(-50%, -8px) scale(.98); } }
+@keyframes search-out { to { opacity: 0; transform: translate(-50%, -6px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* Reduced motion: no travel, no scaling. Changes still fade and colours still change,
+   so every action is still confirmed. */
+@media (prefers-reduced-motion: reduce) {
+  .view, .cards > .card, .rail > .card, .gal-frame, .search-pop, .toast { animation: fade-in var(--dur-2) ease both !important; animation-delay: 0s !important; }
+  .search-pop[data-closing], .toast[data-leaving] { animation: fade-out 160ms ease forwards !important; }
+  .nav[data-pill-ready] .nav-pill { transition: opacity var(--dur-2) ease; }
+  .card:hover .card-media .art, .tile:hover .art svg { transform: none; }
+  .btn:active, .chip:active, .option:active, .card-choose:active, .qty button:active, .gal-nav:active, .thumb:active, .toast-link:active, .wish:active { transform: none !important; }
+  .buybar { transform: none; opacity: 0; transition: opacity var(--dur-2) ease; }
+  .buybar[data-show] { opacity: 1; }
+}
+
+/* Flying heart (wishlist): a filled heart that floats from the button to the nav heart */
+@layer components {
+  .wish-flight { position: fixed; z-index: 9; width: 26px; height: 26px; pointer-events: none; color: #C2185B; will-change: transform; }
+  .wish-flight > div { filter: drop-shadow(0 6px 10px rgba(194,24,91,.35)); will-change: transform; }
+  .wish-flight svg { display: block; }
+  .toast-heart { color: #C2185B; flex: none; }
+}
+
+/* =====================================================================
+   Liquid glass tabs: hold and drag along the nav (useLiquidTabs.ts)
+   The pill swells into a clear lens that magnifies the tabs beneath it, trails the finger
+   slightly, then settles on a tab and shrinks back to the solid pill.
+   ===================================================================== */
+@layer components {
+  .nav { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .nav a { -webkit-user-drag: none; }
+  .nav-pill { overflow: hidden; }
+  .nav-lens { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+
+  /* The lens */
+  .nav[data-lens] .nav-pill {
+    z-index: 2;
+    background-color: rgba(255, 247, 242, .9);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .85),
+      inset 0 3px 7px rgba(255, 255, 255, .7),
+      inset 0 -7px 12px rgba(74, 18, 48, .14),
+      inset 5px 0 9px -3px rgba(229, 143, 166, .65),
+      inset -5px 0 9px -3px rgba(201, 150, 43, .6),
+      0 14px 26px -12px rgba(44, 10, 28, .5);
+  }
+  /* While dragging, the lens trails the finger by a hair: that lag is the liquid feel */
+  /* While dragging, one animation loop moves the lens and its magnified copy together,
+     so CSS adds no delay of its own to their position or size */
+  .nav[data-dragging] .nav-pill {
+    transition: opacity var(--dur-2) ease, background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  }
+  .nav[data-lens] a.tab[aria-current="page"] { color: var(--wine); }
+  .nav[data-lens] .tab:hover { background-color: transparent !important; }
+
+  /* The magnified copy of the nav inside the lens */
+  .nav .nav-lens-row {
+    position: absolute; top: 0; left: 0; margin: 0; border: 0; border-radius: 0;
+    background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .nav-lens-row .tab, .nav-lens-row .brand, .nav-lens-row a.tab[aria-current="page"] { color: #8E2457; background: none; }
+  .nav-lens-row .count { background: var(--gold); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav[data-dragging] .nav-pill { transition: opacity var(--dur-2) ease, background-color var(--dur-2) ease; }
+}
+
+/* QA fixes */
+@layer components {
+  /* Grid children may shrink, so nothing inside a panel can push it wider than the screen */
+  .sheet > * { min-width: 0; }
+  /* Account: icon on phones, word on wider screens */
+  .account-tab { display: inline-flex; align-items: center; }
+  .account-tab .tab-icon { display: none; }
+}
+@media (max-width: 560px) {
+  .account-tab .tab-icon { display: block; }
+  .account-tab .tab-label { display: none; }
+  .nav .account-tab { padding: 10px 10px; }
+  .toast { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .nav { padding-left: 10px; gap: 0; }
+  .nav a.tab, .nav button.tab { padding: 10px 8px; }
+}
+
+/* =====================================================================
+   Side menu: three-line button, glass panel from the left (SideMenu.tsx)
+   ===================================================================== */
+@layer components {
+  .menu-btn {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; margin: 0 4px 0 -8px; padding: 0;
+    border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer;
+    transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+  .menu-btn:active { transform: scale(.94); }
+  @media (hover: hover) { .menu-btn:hover { background-color: rgba(255,255,255,.5); } }
+  .menu-lines { position: relative; width: 18px; height: 14px; display: block; }
+  .menu-lines i { position: absolute; left: 0; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) ease; }
+  .menu-lines i:nth-child(1) { top: 0; }
+  .menu-lines i:nth-child(2) { top: 6px; width: 13px; }
+  .menu-lines i:nth-child(3) { top: 12px; }
+  .menu-btn[aria-expanded="true"] .menu-lines i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] .menu-lines i:nth-child(2) { opacity: 0; transform: translateX(-4px); }
+  .menu-btn[aria-expanded="true"] .menu-lines i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  .sidemenu { position: fixed; inset: 0; z-index: 20; pointer-events: none; visibility: hidden; transition: visibility 0s .32s; }
+  .sidemenu[data-open] { pointer-events: auto; visibility: visible; transition: none; }
+  .sidemenu-scrim {
+    position: absolute; inset: 0; background: rgba(44,10,28,.32); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    opacity: 0; transition: opacity 260ms var(--ease-in);
+  }
+  .sidemenu[data-open] .sidemenu-scrim { opacity: 1; transition: opacity var(--dur-3) var(--ease-out); }
+  .sidemenu-panel {
+    position: absolute; top: 12px; bottom: 12px; left: 12px; width: min(340px, calc(100vw - 48px));
+    border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
+    background: linear-gradient(160deg, rgba(255,250,244,.86), rgba(255,240,236,.74));
+    transform: translateX(calc(-100% - 24px)); transition: transform 260ms var(--ease-in);
+  }
+  .sidemenu[data-open] .sidemenu-panel { transform: none; transition: transform var(--dur-3) var(--ease-out); }
+
+  .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 14px 8px 20px; }
+  .side-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 600; font-size: 22px; }
+  .side-brand svg { color: var(--gold); }
+  .side-close { width: 40px; height: 40px; border: 0; border-radius: 999px; display: grid; place-items: center; background: rgba(255,255,255,.6); color: inherit; cursor: pointer; transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+  .side-close:active { transform: scale(.94); }
+  .side-search { display: flex; align-items: center; gap: 10px; margin: 8px 16px 6px; padding: 0 14px; height: 46px; border-radius: 999px; background: rgba(255,255,255,.7); border: 1px solid rgba(74,18,48,.14); }
+  .side-search input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--wine); background: none; border: 0; outline: none; }
+  .side-search:focus-within { border-color: rgba(74,18,48,.45); }
+
+  .side-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px 20px; scrollbar-width: thin; scrollbar-color: rgba(74,18,48,.25) transparent; }
+  .side-group { padding: 10px 0 4px; }
+  .side-group + .side-group { border-top: 1px solid rgba(74,18,48,.12); margin-top: 6px; }
+  .side-group h2 { font-size: 21px; padding: 4px 10px 6px; }
+  .side-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .side-link {
+    display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; border-radius: 14px;
+    text-decoration: none; font-size: 16px; color: var(--wine);
+    transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+  .side-link svg { flex: none; }
+  .side-link > span:not(.side-cat):not(.side-badge) { flex: 1; }
+  .side-link[aria-current="page"] { background: var(--wine); color: var(--cream); }
+  .side-link:active { transform: scale(.98); }
+  @media (hover: hover) { .side-link:not([aria-current="page"]):hover { background-color: rgba(255,255,255,.7); } }
+  .side-cat { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
+  .side-cat svg { width: 22px; height: 22px; stroke-width: 9; }
+  .side-badge { min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--wine-deep); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* Menu items arrive in a short cascade as the panel opens */
+  .sidemenu[data-open] .side-group { animation: side-in var(--dur-3) var(--ease-out) backwards; }
+  .sidemenu[data-open] .side-group:nth-child(2) { animation-delay: 50ms; }
+  .sidemenu[data-open] .side-group:nth-child(3) { animation-delay: 100ms; }
+
+  .account-settings { display: grid; gap: 22px; scroll-margin-top: 96px; }
+}
+@keyframes side-in { from { opacity: 0; transform: translateX(-12px); } }
+@media (max-width: 560px) {
+  /* Search lives in the menu on phones, so the nav keeps room for the menu button */
+  .nav .tab[aria-label="Search"] { display: none; }
+  .menu-btn { margin-left: -6px; width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidemenu-panel, .sidemenu[data-open] .sidemenu-panel { transform: none; opacity: 0; transition: opacity var(--dur-2) ease; }
+  .sidemenu[data-open] .sidemenu-panel { opacity: 1; }
+  .sidemenu[data-open] .side-group { animation: fade-in var(--dur-2) ease both; }
+  .menu-lines i { transition: opacity var(--dur-2) ease; }
+}
+
+/* Shop dropdown in the side menu */
+@layer components {
+  .side-toggle {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px;
+    padding: 6px 10px; border: 0; border-radius: 14px; background: none; color: var(--wine); cursor: pointer;
+    font-family: var(--display); font-weight: 600; font-size: 21px; text-align: left;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+  @media (hover: hover) { .side-toggle:hover { background-color: rgba(255,255,255,.7); } }
+  .side-chevron { transition: transform var(--dur-3) var(--ease-out); }
+  .side-toggle[aria-expanded="true"] .side-chevron { transform: rotate(180deg); }
+  .side-drop { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-3) var(--ease-out); }
+  .side-drop[data-open] { grid-template-rows: 1fr; }
+  /* the inner box folds to nothing; its padding leaves room for the swollen lens at the ends */
+  .side-drop-inner { position: relative; min-height: 0; overflow: hidden; padding: 0 0 0 6px; transition: padding var(--dur-3) var(--ease-out); }
+  .side-drop[data-open] .side-drop-inner { padding: 6px 0 6px 6px; }
+  .side-drop-inner > ul > li { opacity: 0; transform: translateY(-4px); transition: opacity var(--dur-2) ease, transform var(--dur-2) var(--ease-out); }
+  .side-drop[data-open] .side-drop-inner > ul > li { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-drop { transition: none; }
+  .side-drop-inner > ul > li { transform: none; }
+  .side-chevron { transition: none; }
+}
+
+/* Liquid glass lens on the Shop list in the side menu (useLiquidList.ts) */
+@layer components {
+  .side-drop-inner { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .side-drop-inner a { -webkit-user-drag: none; }
+  .side-lens {
+    position: absolute; top: 0; left: 0; z-index: 2; width: 0; height: 0; border-radius: 14px;
+    overflow: hidden; pointer-events: none; opacity: 0;
+    background-color: rgba(255, 247, 242, .94);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .85),
+      inset 0 3px 7px rgba(255, 255, 255, .7),
+      inset 0 -7px 12px rgba(74, 18, 48, .12),
+      inset 5px 0 9px -3px rgba(229, 143, 166, .6),
+      inset -5px 0 9px -3px rgba(201, 150, 43, .55),
+      0 12px 24px -12px rgba(44, 10, 28, .45);
+    /* after release: glide onto the chosen item and fade */
+    transition: transform var(--dur-3) var(--ease-out), opacity 220ms var(--ease-in);
+  }
+  /* while dragging, one loop moves the lens and its copy together; CSS adds no delay */
+  .side-drop-inner[data-lens] .side-lens { opacity: 1; transition: opacity 120ms ease; }
+  .side-lens-list { position: absolute; top: 0; left: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .side-lens-list .side-link { color: #8E2457; }
+  .side-lens-list .side-link[aria-current="page"] { color: var(--cream); }
+  .side-drop-inner[data-lens] .side-link:hover { background-color: transparent; }
+  .side-drop-inner[data-lens] .side-link[aria-current="page"]:hover { background-color: var(--wine); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-lens { transition: opacity var(--dur-2) ease; }
+}
+
+/* =====================================================================
+   Sort and filters: one line above the products (ShopControls.tsx)
+   ===================================================================== */
+@layer components {
+  .refine { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: relative; z-index: 4; }
+  .refine-slot { position: relative; }
+  .refine-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px;
+    font: inherit; font-size: 15px; font-weight: 500; color: var(--wine); cursor: pointer; white-space: nowrap;
+    transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+  }
+  .refine-btn:active { transform: scale(.97); }
+  .refine-btn[aria-expanded="true"] { background: rgba(255,255,255,.85); }
+  .refine-value { font-weight: 400; color: var(--ink-soft); }
+  .refine-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--wine); color: var(--cream); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .refine-menu {
+    position: absolute; top: calc(100% + 8px); left: 0; width: min(260px, calc(100vw - 32px));
+    border-radius: 20px; padding: 8px; display: grid; gap: 2px;
+    background: linear-gradient(160deg, rgba(255,250,244,.94), rgba(255,242,238,.88));
+    opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top left; pointer-events: none;
+    transition: opacity 160ms var(--ease-in), transform 160ms var(--ease-in);
+  }
+  .refine-slot.right .refine-menu { left: auto; right: 0; transform-origin: top right; }
+  .refine-menu[data-open] { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+  .refine-heading { margin: 8px 12px 2px; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+  .refine-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px;
+    border: 0; border-radius: 12px; background: none; font: inherit; font-size: 15px; color: var(--wine); text-align: left; cursor: pointer;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+  .refine-option[aria-pressed="true"] { font-weight: 500; background: rgba(74,18,48,.07); }
+  @media (hover: hover) { .refine-option:hover { background: rgba(255,255,255,.8); } }
+  .refine-tick { flex: none; color: var(--wine); }
+  .refine-switch { position: relative; width: 36px; height: 22px; flex: none; border-radius: 999px; background: rgba(74,18,48,.18); transition: background-color var(--dur-2) var(--ease-out); }
+  .refine-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform var(--dur-2) var(--ease-out); }
+  .refine-switch[data-on] { background: var(--wine); }
+  .refine-switch[data-on]::after { transform: translateX(14px); }
+  .refine-clear { margin: 6px 4px 2px; min-height: 40px; border: 0; border-radius: 999px; background: var(--wine); color: var(--cream); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+}
+@media (max-width: 420px) {
+  /* phones: just "Sort" and "Filters", the current sort is shown with a tick inside the menu */
+  .refine-value { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refine-menu, .refine-menu[data-open] { transform: none; }
+  .refine-switch::after { transition: none; }
+}
+
+/* =====================================================================
+   Motion pass: every state change that used to snap now moves.
+   Resting looks are unchanged; only the change between states is animated.
+   ===================================================================== */
+@layer components {
+  /* Keyboard focus ring draws in instead of popping */
+  :focus-visible { animation: focus-in var(--dur-2) var(--ease-out); }
+
+  /* Links: footer underline fades in; link colours ease */
+  a { transition: color var(--dur-2) var(--ease-out), text-decoration-color var(--dur-2) var(--ease-out); }
+  .footer a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+  .footer a:hover { text-decoration-color: currentColor; }
+
+  /* Buttons fade when they become busy or disabled */
+  .btn, .refine-btn, .card-choose { transition-property: transform, background-color, color, border-color, box-shadow, opacity; transition-duration: var(--dur-1), var(--dur-2), var(--dur-2), var(--dur-2), var(--dur-2), var(--dur-2); transition-timing-function: var(--ease-out); }
+  .qty button, .atb-round { transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-2) ease; }
+
+  /* Heart changes colour smoothly as well as popping */
+  .wish { transition: transform .3s var(--ease-out), color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
+
+  /* Form fields ease into and out of focus and disabled states */
+  .field input, .field select, .field textarea, .side-search, .delivery-form, .search-pop {
+    transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), opacity var(--dur-2) ease;
+  }
+
+  /* Messages, notes and confirmations settle in when they appear */
+  .error, .ok, .banner, .hurry, .delivery [role="status"], .note { animation: msg-in var(--dur-2) var(--ease-out); }
+
+  /* New rows (a coupon, the COD fee, items) slide softly into place */
+  .rows > .row { animation: row-in var(--dur-2) var(--ease-out) backwards; }
+
+  /* Numbers that change while you watch settle into the new value */
+  .num-tick { display: inline-block; animation: num-tick 280ms var(--ease-out); }
+
+  /* Small count badges pop in when they first appear */
+  .refine-badge, .side-badge { animation: badge-in var(--dur-3) var(--ease-out); }
+
+  /* Status pills (admin, orders) ease between states */
+  .status, .pill, .tag { transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out); }
+
+  /* Order tracking: the answer rises in and the steps light up one after another */
+  .sheet > [aria-live="polite"] { animation: panel-in var(--dur-3) var(--ease-out); }
+  .progress li { transition: background-color var(--dur-3) var(--ease-out), color var(--dur-3) var(--ease-out); animation: row-in var(--dur-3) var(--ease-out) backwards; }
+  .progress li:nth-child(2) { animation-delay: 60ms; }
+  .progress li:nth-child(3) { animation-delay: 120ms; }
+  .progress li:nth-child(4) { animation-delay: 180ms; }
+
+  /* Review stars: the star under the pointer lifts; the label itself stays still */
+  .rate label span[aria-hidden] { display: inline-block; transition: transform var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out); }
+  @media (hover: hover) { .rate label:hover span[aria-hidden] { transform: scale(1.18); } }
+  .rate label:active span[aria-hidden] { transform: scale(.92); }
+
+  /* Admin: switching tabs fades the new section in; new option rows ease in */
+  .admin-tabs ~ * { animation: panel-in var(--dur-3) var(--ease-out); }
+  .admin-filter { animation: row-in var(--dur-2) var(--ease-out); }
+
+  /* Brand mark in the nav and menu: a soft press */
+  .brand, .side-brand { transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-2) ease; }
+  .brand:active, .side-brand:active { transform: scale(.97); }
+}
+
+@keyframes focus-in { from { outline-offset: 7px; outline-color: transparent; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes num-tick { from { opacity: .3; transform: translateY(-4px); } }
+@keyframes badge-in { from { opacity: 0; transform: scale(.5); } }
+@keyframes panel-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  :focus-visible { animation: none; }
+  .error, .ok, .banner, .hurry, .delivery [role="status"], .note, .rows > .row, .num-tick, .refine-badge, .side-badge,
+  .sheet > [aria-live="polite"], .progress li, .admin-tabs ~ *, .admin-filter { animation: fade-in var(--dur-2) ease both !important; animation-delay: 0s !important; }
+  .rate label:hover span[aria-hidden], .rate label:active span[aria-hidden], .brand:active, .side-brand:active { transform: none; }
+}
+
+/* The magnified copy inside a menu lens: badges show as they are, without popping in again */
+.side-lens-list .side-badge { animation: none; }
+
+/* The rose gold logo mark (an image) in the nav, side menu and invoice */
+.logo-mark { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(74,18,48,.18)); -webkit-user-drag: none; }
+.inv-mark { display: block; margin-bottom: 6px; }

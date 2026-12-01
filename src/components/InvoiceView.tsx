@@ -16,6 +16,8 @@ export default function InvoiceView({ order, seller }: { order: Order; seller: S
       <header className="inv-head">
         <div>
           <div className="inv-brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-mark.png" width={33} height={48} alt="" className="inv-mark" />
             <span>HOUSE OF</span>
             <b>SAHELII</b>
           </div>

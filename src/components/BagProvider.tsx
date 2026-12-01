@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BAG_ADD_EVENT } from "./Motion";
 
 type Items = Record<string, number>;
 type Bag = {
@@ -65,6 +66,17 @@ export default function BagProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const clear = useCallback(() => setItems({}), []);
+
+  // Tell the page when something was added (the nav counter and the "Added" note react to it).
+  const lastCount = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const count = Object.values(items).reduce((sum, n) => sum + n, 0);
+    if (lastCount.current !== null && count > lastCount.current) {
+      window.dispatchEvent(new CustomEvent(BAG_ADD_EVENT, { detail: { qty: count } }));
+    }
+    lastCount.current = count;
+  }, [items, ready]);
 
   const value = useMemo<Bag>(
     () => ({

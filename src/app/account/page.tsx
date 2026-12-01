@@ -72,6 +72,7 @@ function Profile(props: {
         </div>
       ) : null}
 
+      <div id="settings" className="account-settings">
       {props.live ? <AddressBook /> : null}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -101,6 +102,7 @@ function Profile(props: {
         </p>
         <BurnDelete live={props.live} />
       </div>
+      </div>
     </section>
   );
 }
@@ -120,7 +122,6 @@ export default async function AccountPage() {
     return (
       <main className="view narrow">
         <header className="hero">
-          <div className="eyebrow">Account</div>
           <h1>Sign in</h1>
         </header>
         <section className="sheet glass">

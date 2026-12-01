@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-11-30T13:54:03.628Z",
+        "reason": "Claude decided: Arial,Helvetica in src/lib/emails.ts is an email-safe fallback stack; web fonts are unreliable in email clients"
+      },
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-01T11:07:02.088Z",
+        "reason": "Claude decided: the only radial glow is .burn-under, the hidden account-deleted screen (inert until deletion), not decoration behind content"
+      }
+    ]
+  }
+}

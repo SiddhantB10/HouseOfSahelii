@@ -27,7 +27,6 @@ export default async function ShopPage({ searchParams }: { searchParams: Search 
   return (
     <main className="view">
       <header className="hero">
-        <div className="eyebrow">The shop</div>
         <h1>{q ? `Results for “${q.slice(0, 40)}”` : "Shop by category"}</h1>
       </header>
 
@@ -48,7 +47,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Search 
         </header>
       )}
 
-      {all.length > 0 ? <ShopControls count={products.length} /> : null}
+      {all.length > 0 ? <ShopControls /> : null}
 
       {products.length > 0 ? (
         <div className="cards">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CategoryTiles } from "@/components/CategoryNav";
 import DemoBanner from "@/components/DemoBanner";
+import LogoMark3D from "@/components/LogoMark3D";
 import ProductCard from "@/components/ProductCard";
 import RecentlyViewed from "@/components/RecentlyViewed";
 import { categorySlug } from "@/lib/categories";
@@ -26,7 +27,7 @@ export default async function HomePage() {
   return (
     <main className="view">
       <header className="hero home-hero">
-        <div className="eyebrow">Gifts &amp; Home</div>
+        <LogoMark3D />
         <h1>
           Little things that make a home feel <em>loved.</em>
         </h1>
@@ -123,18 +124,6 @@ export default async function HomePage() {
       ) : null}
 
       <RecentlyViewed title="Pick up where you left off" />
-
-      <section className="story glass">
-        <div className="eyebrow">Our story</div>
-        <h2>For your saheli, and for you</h2>
-        <p className="lede">
-          House of Sahelii began with one idea: the little things we give each other say the most. Every piece is chosen
-          to make someone smile, whether it is a festival, a birthday or just a Tuesday.
-        </p>
-        <Link className="btn light" href="/contact">
-          Ask us anything
-        </Link>
-      </section>
     </main>
   );
 }

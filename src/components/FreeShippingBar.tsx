@@ -16,7 +16,7 @@ export default function FreeShippingBar({ amount }: { amount: number }) {
         )}
       </span>
       <span className="ship-track" aria-hidden="true">
-        <span style={{ width: pct + "%" }} />
+        <span style={{ transform: `scaleX(${pct / 100})` }} />
       </span>
     </div>
   );

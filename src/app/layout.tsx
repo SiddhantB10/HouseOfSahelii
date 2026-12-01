@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import BagProvider from "@/components/BagProvider";
+import Motion from "@/components/Motion";
 import Nav from "@/components/Nav";
 import WishlistProvider from "@/components/WishlistProvider";
 import { site } from "@/lib/config";
@@ -87,6 +88,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
             </div>
 
+            <Motion />
             <canvas className="burn-glow" data-burn-glow aria-hidden="true" />
             <canvas data-burn-embers aria-hidden="true" />
           </div>

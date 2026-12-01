@@ -23,6 +23,7 @@ async function send(to: string, subject: string, html: string): Promise<void> {
 function wrap(body: string): string {
   return `<div style="background:#FFF7EC;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#4A1230">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px">
+    <img src="${siteUrl()}/brand/logo-mark.png" width="33" height="48" alt="House of Sahelii" style="display:block;margin:0 0 10px;border:0" />
     <div style="font-size:12px;letter-spacing:4px;color:#7A4560">HOUSE OF</div>
     <div style="font-size:24px;letter-spacing:6px;font-weight:bold;margin-bottom:20px">SAHELII</div>
     ${body}
