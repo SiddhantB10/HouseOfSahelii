@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import OrderProgress from "@/components/OrderProgress";
 import { inr } from "@/lib/config";
 import { hasSupabaseAdmin } from "@/lib/env";
 import { statusLabel, statusText } from "@/lib/order-status";
@@ -58,8 +59,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
         <div>
           <span className="status">{statusLabel(order)}</span>
           <p style={{ margin: "10px 0 0" }}>{statusText(order, inr)}</p>
-          {order.awb ? <p className="muted" style={{ margin: "4px 0 0" }}>Tracking number (AWB): {order.awb}</p> : null}
+          {order.awb && !["paid", "packed", "shipped", "delivered"].includes(order.status) ? (
+            <p className="muted" style={{ margin: "4px 0 0" }}>Tracking number (AWB): {order.awb}</p>
+          ) : null}
         </div>
+
+        <OrderProgress status={order.status} placed={order.created_at} awb={order.awb} />
 
         <div className="rows">
           {order.items.map((i, n) => (
@@ -101,9 +106,15 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </p>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link className="btn" href="/shop">
-            Keep browsing
-          </Link>
+          {isOwner ? (
+            <Link className="btn" href="/account/orders">
+              All your orders
+            </Link>
+          ) : (
+            <Link className="btn" href="/shop">
+              Keep browsing
+            </Link>
+          )}
           {isOwner && order.status !== "pending" && order.status !== "cancelled" ? (
             <Link className="btn light" href={`/order/${order.id}/invoice`}>
               GST invoice

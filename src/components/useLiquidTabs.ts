@@ -25,8 +25,10 @@ export function useLiquidTabs(
     if (!nav || !pill || !lens) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const HOLD_MS = 170; // press this long to lift the lens without moving
-    const MOVE_PX = 6; // or move this far
+    // Touch: press and hold to lift the lens. Mouse: only a real sideways drag lifts it, so an
+    // ordinary click, however slow, is always just a click.
+    const HOLD_MS = 320;
+    const MOVE_PX = { touch: 8, mouse: 12 };
 
     // only the real tabs, never the copies inside the lens
     const tabs = () => [...nav.querySelectorAll<HTMLAnchorElement>(":scope > a.tab[href]")];
@@ -50,9 +52,11 @@ export function useLiquidTabs(
       active: boolean;
       hold: number;
       raf: number;
+      mouse: boolean;
     };
     let d: Drag | null = null;
     let swallowClick = false;
+    let swallowTimer = 0;
 
     // Keep the lens inside the tabs: never over the brand, never past the last tab
     const clampToTabs = (cx: number, halfWidth: number) => {
@@ -76,7 +80,10 @@ export function useLiquidTabs(
       const x = d.cx - d.w / 2;
       pill.style.width = d.w + "px";
       pill.style.height = d.h + "px";
-      pill.style.transform = `translate(${x}px, ${d.y}px) scale(${sx}, ${sy})`;
+      pill.style.setProperty("--pill-x", x + "px");
+      pill.style.setProperty("--pill-y", d.y + "px");
+      pill.style.setProperty("--pill-sx", String(sx));
+      pill.style.setProperty("--pill-sy", String(sy));
       const row = lens.firstElementChild as HTMLElement | null;
       if (row) row.style.transform = `translate(${-x}px, ${-d.y}px)`;
       // the tab under the lens is the one that will open
@@ -108,6 +115,8 @@ export function useLiquidTabs(
       lens.replaceChildren(row);
       nav.setAttribute("data-dragging", "");
       nav.setAttribute("data-lens", "");
+      // the glass lens is light, so no tab keeps the cream text meant for the dark pill
+      nav.querySelectorAll(":scope > .tab[data-pill]").forEach((t) => t.removeAttribute("data-pill"));
       pill.style.opacity = "1";
       try {
         nav.setPointerCapture(d.id);
@@ -125,18 +134,18 @@ export function useLiquidTabs(
       const target = nearest(d.cx);
       d = null;
       if (!wasActive) return; // a plain tap: the link handles it
+      // Ignore only the click this release itself may cause; never a later, real click
       swallowClick = true;
+      window.clearTimeout(swallowTimer);
+      swallowTimer = window.setTimeout(() => (swallowClick = false), 300);
       nav.removeAttribute("data-dragging");
       nav.removeAttribute("data-lens");
       for (const t of tabs()) t.removeAttribute("data-under");
-      // Glide into the chosen tab and shrink back to the solid pill
-      pill.style.width = target.offsetWidth + "px";
-      pill.style.height = target.offsetHeight + "px";
-      pill.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px) scale(1, 1)`;
       lens.replaceChildren();
+      // Glide into the chosen tab and shrink back to the solid pill (placed by the nav)
       const href = target.getAttribute("href");
       if (go && href && target.getAttribute("aria-current") !== "page") open(href);
-      else window.setTimeout(() => placeRef.current?.(), 20);
+      else placeRef.current?.();
     };
 
     const onDown = (e: PointerEvent) => {
@@ -159,15 +168,16 @@ export function useLiquidTabs(
         lastX: e.clientX,
         lastT: e.timeStamp,
         active: false,
-        hold: window.setTimeout(lift, HOLD_MS),
+        hold: e.pointerType === "mouse" ? 0 : window.setTimeout(lift, HOLD_MS),
         raf: 0,
+        mouse: e.pointerType === "mouse",
       };
     };
 
     const onMove = (e: PointerEvent) => {
       if (!d || e.pointerId !== d.id) return;
       if (!d.active) {
-        if (Math.abs(e.clientX - d.startX) < MOVE_PX) return;
+        if (Math.abs(e.clientX - d.startX) < (d.mouse ? MOVE_PX.mouse : MOVE_PX.touch)) return;
         window.clearTimeout(d.hold);
         lift();
       }
@@ -225,6 +235,7 @@ export function useLiquidTabs(
       nav.removeEventListener("click", onClick, true);
       nav.removeEventListener("contextmenu", onContext);
       if (d) window.clearTimeout(d.hold);
+      window.clearTimeout(swallowTimer);
     };
   }, [navRef, pillRef, placeRef, open]);
 }

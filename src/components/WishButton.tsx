@@ -22,7 +22,7 @@ const EASE = "cubic-bezier(.16,1,.3,1)";
  */
 function flyToWishlist(from: Element) {
   const announce = () => window.dispatchEvent(new CustomEvent(WISH_ADD_EVENT));
-  const target = document.querySelector('.nav > a[href="/wishlist"] svg');
+  const target = document.querySelector('nav[aria-label="Main"] > a[href="/wishlist"] svg');
   if (!target || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     announce();
     return;

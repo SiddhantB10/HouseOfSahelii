@@ -4,11 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { baseCategories } from "@/lib/categories";
-import { useBag } from "./BagProvider";
 import { useLiquidList } from "./useLiquidList";
 import { Logo } from "./Nav";
 import { CategoryIcon } from "./ProductArt";
-import { useWishlist } from "./WishlistProvider";
 
 type Item = { href: string; label: string; icon?: React.ReactNode; badge?: number };
 
@@ -21,9 +19,7 @@ const Ico = ({ d }: { d: string }) => (
 const icons = {
   all: <Ico d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z" />,
   account: <Ico d="M12 12.2a3.9 3.9 0 1 0 0-7.8 3.9 3.9 0 0 0 0 7.8zM4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" />,
-  heart: <Ico d="M12 20.5c-5.5-3.8-9-7.2-9-11A4.6 4.6 0 0 1 7.6 5c1.8 0 3.3.9 4.4 2.4C13.1 5.9 14.6 5 16.4 5A4.6 4.6 0 0 1 21 9.5c0 3.8-3.5 7.2-9 11z" />,
-  bag: <Ico d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2" />,
-  truck: <Ico d="M3 6h11v9H3zM14 9h4l3 3v3h-7M7 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" />,
+  box: <Ico d="M4 7.5 12 3.5l8 4v9l-8 4-8-4zM4 7.5l8 4 8-4M12 11.5v9" />,
   settings: <Ico d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-1.7 1l-.3 2h-4l-.3-2a7.6 7.6 0 0 1-1.7-1l-1.9.7-2-3.4 1.6-1.2a7.4 7.4 0 0 1 0-3l-1.6-1.2 2-3.4 1.9.7a7.6 7.6 0 0 1 1.7-1l.3-2h4l.3 2a7.6 7.6 0 0 1 1.7 1l1.9-.7 2 3.4-1.6 1.2a7.4 7.4 0 0 1 0 3z" />,
   chat: <Ico d="M4 5h16v11H9l-5 4V5z" />,
   doc: <Ico d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />,
@@ -39,19 +35,21 @@ type DropProps = {
   here: (href: string) => boolean;
   onClose: () => void;
   pick: (href: string) => void;
+  /** The first of the sections kept at the bottom of the menu */
+  bottom?: boolean;
 };
 
 /**
- * One section of the menu (Shop, Your account, Help): a title row with an arrow that opens
+ * One section of the menu (Shop, Account, Help): a title row with an arrow that opens
  * a list smoothly, with the liquid-glass hold-and-drag lens inside. Folded, its links are
  * hidden from the keyboard and screen readers.
  */
-function DropGroup({ id, title, items, menuOpen, open, onToggle, here, onClose, pick }: DropProps) {
+function DropGroup({ id, title, items, menuOpen, open, onToggle, here, onClose, pick, bottom }: DropProps) {
   const inner = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLSpanElement>(null);
   useLiquidList(inner, lens, menuOpen && open, pick);
   return (
-    <section className="side-group">
+    <section className="side-group" data-bottom={bottom ? "" : undefined}>
       <button type="button" className="side-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <span>{title}</span>
         <svg className="side-chevron" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke} strokeWidth={2}>
@@ -85,8 +83,6 @@ function DropGroup({ id, title, items, menuOpen, open, onToggle, here, onClose, 
 export default function SideMenu({ open, onClose, returnFocus }: { open: boolean; onClose: () => void; returnFocus: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { count } = useBag();
-  const wishCount = useWishlist().slugs.length;
   const panel = useRef<HTMLElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const [q, setQ] = useState("");
@@ -155,7 +151,8 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
   const here = (href: string) => {
     const path = href.split("#")[0];
     if (href.includes("#")) return false;
-    return path === "/shop" ? pathname === "/shop" : pathname === path || pathname.startsWith(path + "/");
+    // "All products" and "My account" light up only on their own page, not on the pages below them
+    return path === "/shop" || path === "/account" ? pathname === path : pathname === path || pathname.startsWith(path + "/");
   };
 
   const shop: Item[] = [
@@ -172,10 +169,8 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
   ];
   const account: Item[] = [
     { href: "/account", label: "My account", icon: icons.account },
-    { href: "/wishlist", label: "Wishlist", icon: icons.heart, badge: wishCount },
-    { href: "/bag", label: "Bag", icon: icons.bag, badge: count },
-    { href: "/track", label: "Track an order", icon: icons.truck },
-    { href: "/account#settings", label: "Account settings", icon: icons.settings },
+    { href: "/account/orders", label: "Orders", icon: icons.box },
+    { href: "/account/settings", label: "Settings", icon: icons.settings },
   ];
   const help: Item[] = [
     { href: "/contact", label: "Contact us", icon: icons.chat },
@@ -237,7 +232,7 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
           {(
             [
               ["shop", "Shop", shop],
-              ["account", "Your account", account],
+              ["account", "Account", account],
               ["help", "Help", help],
             ] as const
           ).map(([key, title, items]) => (
@@ -252,6 +247,7 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
               here={here}
               onClose={onClose}
               pick={openFromLens}
+              bottom={key === "account"}
             />
           ))}
         </div>

@@ -38,9 +38,12 @@ type Ember = { x: number; y: number; vx: number; vy: number; life: number; fade:
  * "Hold to delete" from the prototype. Holding the button burns the whole page away.
  * live = true really deletes the signed-in account first; live = false is a demo.
  */
-export default function BurnDelete({ live }: { live: boolean }) {
+export default function BurnDelete({ live, getPassword }: { live: boolean; getPassword?: () => string }) {
   const holdRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState("");
+  // Read when the hold completes, so the latest typed password is used without restarting the effect
+  const passwordRef = useRef(getPassword);
+  passwordRef.current = getPassword;
 
   useEffect(() => {
     const hold = holdRef.current;
@@ -230,7 +233,23 @@ export default function BurnDelete({ live }: { live: boolean }) {
       if (live) {
         label.textContent = "Deleting…";
         try {
-          const res = await fetch("/api/account/delete", { method: "POST" });
+          const res = await fetch("/api/account/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: passwordRef.current?.() ?? "" }),
+          });
+          if (res.status === 403) {
+            busy = false;
+            reset();
+            setError("Incorrect password. Your account was not deleted.");
+            return;
+          }
+          if (res.status === 429) {
+            busy = false;
+            reset();
+            setError("Too many tries. Please wait 10 minutes and try again.");
+            return;
+          }
           if (!res.ok) throw new Error(String(res.status));
           await supabaseBrowser().auth.signOut({ scope: "local" }).catch(() => undefined);
         } catch {
@@ -259,6 +278,11 @@ export default function BurnDelete({ live }: { live: boolean }) {
     };
     const press = () => {
       if (root.dataset.state !== "idle" || busy) return;
+      if (passwordRef.current && !passwordRef.current().trim()) {
+        setError("Enter your password first.");
+        return;
+      }
+      setError("");
       holding = true;
       if (!raf) {
         last = performance.now();

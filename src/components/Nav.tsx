@@ -25,6 +25,22 @@ export function Logo({ width = 26 }: { width?: number }) {
   );
 }
 
+/** A copy of the nav, minus the pill, for the pill to show in cream. Never focusable or read out. */
+function inkRow(nav: HTMLElement): HTMLElement {
+  const row = nav.cloneNode(true) as HTMLElement;
+  row.querySelector(".nav-pill")?.remove();
+  row.querySelector<HTMLElement>(".brand")?.style.setProperty("visibility", "hidden");
+  row.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+  row.removeAttribute("aria-label");
+  row.className = "nav nav-lens-row nav-ink-row";
+  row.style.width = nav.clientWidth + "px";
+  row.style.height = nav.clientHeight + "px";
+  // the real bar is centred with a transform; the copy must sit exactly at the pill's origin
+  row.style.transform = "none";
+  row.setAttribute("inert", "");
+  return row;
+}
+
 function SearchIcon() {
   return (
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -51,7 +67,37 @@ export default function Nav() {
   const menuBtn = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
   const focusMenuButton = useCallback(() => menuBtn.current?.focus(), []);
-  const openTab = useCallback((href: string) => router.push(href), [router]);
+  // The tab the pill is heading to while its page loads, so the pill and the colours move at once
+  const pendingRef = useRef<{ href: string; from: string; timer: number; retry: number } | null>(null);
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  const aimAt = useCallback(
+    (href: string) => {
+      if (pendingRef.current) {
+        window.clearTimeout(pendingRef.current.timer);
+        window.clearTimeout(pendingRef.current.retry);
+      }
+      // In a burst of fast clicks the router can drop the last one; ask for it once more
+      const retry = window.setTimeout(() => {
+        if (pendingRef.current?.href === href && pathRef.current !== href) router.push(href);
+      }, 1500);
+      // Safety net: if the page never arrives, the pill returns to the page you are on
+      const timer = window.setTimeout(() => {
+        pendingRef.current = null;
+        placeRef.current?.();
+      }, 6000);
+      pendingRef.current = { href, from: pathRef.current, timer, retry };
+      placeRef.current?.();
+    },
+    [router],
+  );
+  const openTab = useCallback(
+    (href: string) => {
+      aimAt(href);
+      router.push(href);
+    },
+    [router, aimAt],
+  );
   useLiquidTabs(navRef, pill, placeRef, openTab);
 
   // Search closes with a short exit instead of vanishing.
@@ -69,8 +115,27 @@ export default function Nav() {
     const nav = navRef.current;
     const p = pill.current;
     if (!nav || !p) return;
+    // While the search bar is open the pill sits on the search icon; otherwise on the current page
+    const searchOpen = searching && !closing;
     const place = () => {
-      const tab = nav.querySelector<HTMLElement>(':scope > .tab[aria-current="page"]');
+      const current = nav.querySelector<HTMLElement>(':scope > .tab[aria-current="page"]');
+      const pending = pendingRef.current;
+      let tab: HTMLElement | null = current;
+      if (pending) {
+        const arrived = current?.getAttribute("href") === pending.href;
+        // went somewhere without a tab (the home page, a link in the page): forget the old aim
+        const elsewhere = pathname !== pending.from && !current;
+        if (arrived || elsewhere) {
+          window.clearTimeout(pending.timer);
+          window.clearTimeout(pending.retry);
+          pendingRef.current = null;
+        } else {
+          tab = nav.querySelector<HTMLElement>(`:scope > a.tab[href="${pending.href}"]`) ?? current;
+        }
+      }
+      if (searchOpen) tab = nav.querySelector<HTMLElement>(':scope > button[aria-controls="site-search"]');
+      // The text over the pill turns cream; every other tab keeps the normal colour
+      for (const t of nav.querySelectorAll<HTMLElement>(":scope > .tab")) t.toggleAttribute("data-pill", t === tab);
       if (!tab) {
         p.style.opacity = "0";
         return;
@@ -78,7 +143,13 @@ export default function Nav() {
       p.style.opacity = "1";
       p.style.width = tab.offsetWidth + "px";
       p.style.height = tab.offsetHeight + "px";
-      p.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px) scale(1, 1)`;
+      // One animated position (CSS custom properties) moves the pill, and its cream copy of the
+      // labels reads the same value in reverse, so the two can never drift apart
+      p.style.setProperty("--pill-x", tab.offsetLeft + "px");
+      p.style.setProperty("--pill-y", tab.offsetTop + "px");
+      p.style.setProperty("--pill-sx", "1");
+      p.style.setProperty("--pill-sy", "1");
+      p.querySelector<HTMLElement>(".nav-ink")?.replaceChildren(inkRow(nav));
     };
     placeRef.current = place;
     place();
@@ -90,7 +161,21 @@ export default function Nav() {
       cancelAnimationFrame(id);
       window.removeEventListener("resize", place);
     };
-  }, [pathname, count, wishCount]);
+  }, [pathname, count, wishCount, searching, closing]);
+
+  // A plain click on a tab moves the pill at once, without waiting for the page to load
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>("a.tab[href]");
+      if (!a || a.parentElement !== nav) return;
+      aimAt(a.getAttribute("href") ?? "");
+    };
+    nav.addEventListener("click", onClick);
+    return () => nav.removeEventListener("click", onClick);
+  }, [aimAt]);
 
   // The bag counter takes a small, warm pulse whenever something goes into the bag.
   useEffect(() => {
@@ -113,7 +198,7 @@ export default function Nav() {
   // The wishlist heart catches the flying heart: a pop and a brief rose glow.
   useEffect(() => {
     const onWish = () => {
-      const heart = document.querySelector<SVGElement>('.nav > a[href="/wishlist"] svg');
+      const heart = document.querySelector<SVGElement>('nav[aria-label="Main"] > a[href="/wishlist"] svg');
       if (!heart || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       heart.animate(
         [
@@ -147,8 +232,9 @@ export default function Nav() {
 
   return (
     <>
-    <nav ref={navRef} className="nav glass glint" aria-label="Main">
+    <nav ref={navRef} className="nav glass" aria-label="Main" data-searching={searching && !closing ? "" : undefined}>
       <span ref={pill} className="nav-pill" aria-hidden="true">
+        <span className="nav-ink" />
         <span className="nav-lens" />
       </span>
       <button
@@ -191,19 +277,26 @@ export default function Nav() {
       >
         <Heart filled={wishCount > 0} size={19} />
       </Link>
-      <Link className="tab" href="/bag" aria-current={current(["/bag", "/checkout"])}>
-        Bag
-        <span ref={countRef} className="count" aria-label={`${count} items in bag`}>
-          {count}
-        </span>
+      <Link
+        className="tab icon-tab bag-tab"
+        href="/bag"
+        aria-current={current(["/bag", "/checkout"])}
+        aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`}
+      >
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2" />
+        </svg>
+        {count > 0 ? (
+          <span ref={countRef} className="count" aria-hidden="true">
+            {count}
+          </span>
+        ) : null}
       </Link>
-      <Link className="tab account-tab" href="/account" aria-current={current(["/account"])} aria-label="Account">
-        {/* Phones show the icon so the whole nav fits; wider screens show the word */}
-        <svg className="tab-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <Link className="tab icon-tab" href="/account" aria-current={current(["/account"])} aria-label="Account">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="12" cy="8.5" r="3.8" />
           <path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" />
         </svg>
-        <span className="tab-label">Account</span>
       </Link>
     </nav>
     <SideMenu open={menu} onClose={closeMenu} returnFocus={focusMenuButton} />

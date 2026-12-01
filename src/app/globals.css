@@ -967,3 +967,207 @@
 /* The rose gold logo mark (an image) in the nav, side menu and invoice */
 .logo-mark { display: block; flex: none; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(74,18,48,.18)); -webkit-user-drag: none; }
 .inv-mark { display: block; margin-bottom: 6px; }
+
+/* Side menu: Shop at the top, Account and Help kept at the bottom of the panel */
+.side-scroll { display: flex; flex-direction: column; }
+.side-scroll > .side-group { flex: none; }
+.side-scroll > .side-group[data-bottom] { margin-top: auto; }
+
+/* My account and Account settings */
+@layer components {
+  .view.account { gap: 18px; }
+  .account .who-name { font-size: clamp(30px, 6vw, 40px); line-height: 1.05; text-align: left; }
+  .account-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .account-foot { display: flex; justify-content: center; }
+  .sheet-head { display: grid; gap: 6px; }
+  .sheet-head p { margin: 0; }
+  .back-link { font-size: 15px; color: var(--ink-soft); text-decoration: none; }
+  .back-link:hover { color: var(--wine); }
+
+  .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+  .details div { background: rgba(255,255,255,.5); border-radius: 18px; padding: 12px 14px; min-width: 0; }
+  .details dt { font-size: 13px; color: var(--ink-soft); }
+  .details dd { margin: 2px 0 0; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+  .details dd.muted { font-weight: 400; }
+  .details div:nth-child(3) { grid-column: 1 / -1; }
+  .field input:disabled { opacity: .65; cursor: not-allowed; }
+
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; justify-self: start; }
+  .check input { width: 18px; height: 18px; accent-color: var(--wine); }
+
+  .pref {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+    padding: 14px; border: 0; border-radius: 18px; background: transparent; font: inherit; color: var(--wine);
+    text-align: left; cursor: pointer; transition: background-color var(--dur-2) var(--ease-out);
+  }
+  .pref:hover:not(:disabled) { background: rgba(255,255,255,.5); }
+  .pref > span:first-child { display: grid; gap: 2px; }
+  .pref b { font-weight: 500; font-size: 16px; }
+  .pref .muted { font-size: 14px; }
+  .pref:disabled { cursor: progress; }
+
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .setting-row + .setting-row { border-top: 1px solid rgba(74,18,48,.12); padding-top: 18px; }
+  .setting-row > div:first-child { flex: 1 1 240px; display: grid; gap: 2px; }
+  .setting-row b { font-weight: 500; font-size: 16px; }
+  .setting-row p { margin: 0; font-size: 14px; }
+  .danger-sheet .danger { border-top: 0; padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .details { grid-template-columns: 1fr; }
+}
+
+/* Your orders: tabs, order cards and the tracking timeline */
+@layer components {
+  .sheet-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sheet-title a { font-size: 15px; color: var(--wine); }
+
+  .order-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 999px; }
+  .order-tabs a {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px;
+    border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 15px; color: var(--wine);
+    transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+  }
+  .order-tabs a:hover:not([aria-current]) { background: rgba(255,255,255,.55); }
+  .order-tabs a[aria-current="page"] { background: var(--wine); color: var(--cream); }
+  .order-tab-count {
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+    font-family: var(--numbers); font-size: 13px; background: rgba(74,18,48,.12);
+  }
+  .order-tabs a[aria-current="page"] .order-tab-count { background: rgba(255,255,255,.22); }
+
+  .order-list { gap: 14px; }
+  .order-card { display: grid; gap: 8px; padding: 16px; border-radius: 22px; background: rgba(255,255,255,.5); animation: row-in var(--dur-2) var(--ease-out) backwards; }
+  .order-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .order-no { font-weight: 500; font-size: 17px; color: var(--wine); }
+  .order-card .muted { font-size: 14px; }
+  .order-items { margin: 0; font-size: 16px; }
+  .order-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+  .order-card-foot .price { font-family: var(--numbers); font-size: 20px; font-weight: 500; }
+  .order-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .status[data-tone="past"] { background: rgba(74,18,48,.14); color: var(--wine); }
+  .status[data-tone="returns"] { background: #F3E1C2; color: #6B4A12; }
+
+  .track { display: grid; gap: 14px; scroll-margin-top: 96px; }
+  .timeline { list-style: none; margin: 0; padding: 0; display: grid; }
+  .timeline li { position: relative; display: grid; gap: 2px; padding: 0 0 18px 34px; }
+  .timeline li:last-child { padding-bottom: 0; }
+  .timeline li::before {
+    content: ""; position: absolute; left: 4px; top: 3px; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid rgba(74,18,48,.3); background: var(--cream, #fff); box-sizing: border-box;
+  }
+  .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 21px; bottom: 2px; width: 2px; background: rgba(74,18,48,.18); }
+  .timeline li[data-done]::before { background: var(--wine); border-color: var(--wine); }
+  .timeline li[data-done]:not(:last-child)::after { background: var(--wine); }
+  .timeline li[aria-current="step"]::before { box-shadow: 0 0 0 5px rgba(74,18,48,.14); }
+  .timeline li:not([data-done]) b { color: var(--ink-soft); font-weight: 400; }
+  .timeline b { font-weight: 500; font-size: 16px; }
+  .timeline .muted { font-size: 14px; }
+}
+@media (max-width: 560px) {
+  .order-tabs a { font-size: 14px; padding: 8px 6px; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-card { animation: none; }
+}
+
+/* Nav: search, wishlist, bag and account as icons; the bag count sits on the bag */
+@layer components {
+  .nav .bag-tab { position: relative; }
+  .nav .bag-tab .count {
+    position: absolute; top: 3px; right: 1px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px;
+    font-size: 11px; line-height: 18px; font-weight: 600; pointer-events: none;
+    animation: badge-in var(--dur-2) var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav .bag-tab .count { animation: none; }
+}
+
+/* Settings: rows that open one at a time; Delete account in red */
+@layer components {
+  .set-list { display: grid; gap: 12px; }
+  .set-item { border-radius: 26px; overflow: hidden; }
+  .set-row {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px;
+    border: 0; background: transparent; font: inherit; color: var(--wine); text-align: left; cursor: pointer;
+    transition: background-color var(--dur-2) var(--ease-out);
+  }
+  @media (hover: hover) { .set-row:hover { background: rgba(255,255,255,.35); } }
+  .set-icon { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(74,18,48,.08); }
+  .set-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .set-text b { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.1; }
+  .set-text span { font-size: 14px; color: var(--ink-soft); }
+  .set-chevron { flex: none; transition: transform var(--dur-3) var(--ease-out); }
+  .set-row[aria-expanded="true"] .set-chevron { transform: rotate(180deg); }
+
+  .set-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-3) var(--ease-out); }
+  .set-item[data-open] .set-panel { grid-template-rows: 1fr; }
+  .set-panel-inner { min-height: 0; overflow: hidden; }
+  .set-panel-body {
+    display: grid; gap: 16px; padding: 4px 18px 22px; opacity: 0; transform: translateY(-6px);
+    transition: opacity var(--dur-2) ease, transform var(--dur-3) var(--ease-out);
+  }
+  .set-item[data-open] .set-panel-body { opacity: 1; transform: none; transition-delay: 60ms; }
+
+  /* Delete account: a red warning row */
+  .set-item[data-danger] { box-shadow: inset 0 0 0 1px rgba(179,38,30,.28); }
+  .set-item[data-danger] .set-row { color: #9B1C1C; }
+  .set-item[data-danger] .set-icon { background: rgba(179,38,30,.1); color: #B3261E; }
+  .set-item[data-danger] .set-text span { color: #A0463F; }
+  .set-item[data-danger][data-open] { background: linear-gradient(160deg, rgba(255,241,238,.9), rgba(252,226,222,.78)); }
+  .danger.delete-step { justify-items: stretch; border-top: 0; padding-top: 0; gap: 14px; }
+  .warn-box {
+    display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px;
+    background: rgba(179,38,30,.09); border: 1px solid rgba(179,38,30,.28); color: #8E1F18;
+  }
+  .warn-box svg { flex: none; margin-top: 1px; }
+  .warn-box b { font-weight: 600; }
+  .warn-box p { margin: 2px 0 0; font-size: 14px; font-weight: 400; color: #8E1F18; max-width: none; }
+  .delete-step .burn-hold { justify-self: start; background: #B3261E; }
+  .delete-step .hint, .delete-step .error { justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-panel, .set-panel-body, .set-chevron { transition: none; }
+}
+
+@property --pill-x { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --pill-y { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --pill-sx { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --pill-sy { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+/* Nav: the text colour follows the pill itself (data-pill, set where the pill is drawn), never the
+   page address, so a tab is cream exactly when the dark pill is under it: no white text on the light
+   bar, no dark icon lost on the dark pill, however fast the tabs are changed. */
+@layer components {
+  .nav > a.tab[aria-current="page"] { color: inherit; background: transparent; }
+  .nav > .tab[data-pill] { background-color: transparent !important; }
+  /* The pill sits above the labels and shows its own cream copy of them, cut to its shape */
+  .nav-pill { z-index: 2; }
+  .nav .nav-ink {
+    position: absolute; top: 0; left: 0; pointer-events: none;
+    transform: translate(calc(-1 * var(--pill-x)), calc(-1 * var(--pill-y)));
+  }
+  .nav .nav-ink .nav-ink-row { transform: none !important; }
+  .nav[data-pill-ready] .nav-ink { transition: opacity 140ms ease-out; }
+  .nav[data-lens] .nav-ink { opacity: 0; }
+  /* the copy is redrawn as things change; it must never replay entrance animations */
+  .nav-ink-row, .nav-ink-row * { animation: none !important; transition: none !important; }
+  .nav .nav-ink-row .tab, .nav .nav-ink-row a.tab[aria-current="page"], .nav .nav-ink-row button.tab { color: var(--cream); background: none !important; }
+  /* Keyboard focus on the tab under the pill still shows */
+  .nav:has(> .tab[data-pill]:focus-visible) .nav-pill { outline: 2px solid var(--gold); outline-offset: 2px; }
+  /* The pill moves by animating its position values; the pill and the glass lens swap colour
+     quickly, so the change never passes through a muddy grey */
+  .nav-pill { transform: translate(var(--pill-x), var(--pill-y)) scale(var(--pill-sx), var(--pill-sy)); }
+  .nav[data-pill-ready] .nav-pill {
+    transition: --pill-x var(--dur-3) var(--ease-out), --pill-y var(--dur-3) var(--ease-out),
+      --pill-sx var(--dur-3) var(--ease-out), --pill-sy var(--dur-3) var(--ease-out),
+      width var(--dur-3) var(--ease-out), height var(--dur-3) var(--ease-out),
+      opacity var(--dur-2) ease, background-color 140ms ease-out, box-shadow 140ms ease-out;
+  }
+  .nav[data-dragging] .nav-pill { transition: opacity var(--dur-2) ease, background-color 140ms ease-out, box-shadow 140ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav[data-pill-ready] .nav-pill, .nav[data-dragging] .nav-pill { transition: opacity var(--dur-2) ease, background-color 140ms ease-out; }
+  .nav[data-pill-ready] .nav-ink { transition: opacity 140ms ease-out; }
+}
