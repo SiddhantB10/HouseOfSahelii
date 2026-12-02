@@ -85,7 +85,7 @@ export default function BuyBox({ product }: { product: Product }) {
 
       {mounted
         ? createPortal(
-            <div className="buybar glass glint" data-show={past ? "" : undefined} aria-hidden={!past} inert={!past}>
+            <div className="buybar glass" data-show={past ? "" : undefined} aria-hidden={!past} inert={!past}>
               <div className="buybar-text">
                 <b>{product.name}</b>
                 <span>

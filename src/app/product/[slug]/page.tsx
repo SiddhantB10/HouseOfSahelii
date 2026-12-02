@@ -6,7 +6,7 @@ import DeliveryCheck from "@/components/DeliveryCheck";
 import Gallery from "@/components/Gallery";
 import ProductCard from "@/components/ProductCard";
 import RecentlyViewed, { TrackView } from "@/components/RecentlyViewed";
-import Reviews from "@/components/Reviews";
+import Reviews, { Stars } from "@/components/Reviews";
 import { categorySlug } from "@/lib/categories";
 import { hasSupabase, site } from "@/lib/config";
 import { siteUrl } from "@/lib/env";
@@ -115,7 +115,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                 <>
                   {" · "}
                   <a href="#reviews">
-                    {avg.toFixed(1)}★ from {reviews.length} review{reviews.length > 1 ? "s" : ""}
+                    <Stars rating={avg} size={14} /> {avg.toFixed(1)} from {reviews.length} review
+                    {reviews.length > 1 ? "s" : ""}
                   </a>
                 </>
               ) : null}

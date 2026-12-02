@@ -61,6 +61,15 @@ export default function WishlistProvider({ children }: { children: React.ReactNo
     })();
   }, []);
 
+  // A heart tapped in another tab of the shop shows up here too, so no tab overwrites another
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY || e.key === null) setSlugs(loadLocal());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     try {

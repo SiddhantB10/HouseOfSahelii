@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { afterPayment } from "@/lib/after-payment";
+import { hasSupabase } from "@/lib/config";
 import { liveCheckout } from "@/lib/env";
 import { newOrderNumber, parseCustomer } from "@/lib/orders";
 import { quoteBag } from "@/lib/pricing";
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
   // 2. Who is buying.
   const customer = parseCustomer(body.customer);
   if (typeof customer === "string") return bad(customer);
+
+  // Orders need an account: a signed-out visitor is asked to sign in first
+  if (hasSupabase && !(await currentUser())) return bad("Please sign in to place your order.", 401);
 
   const orderNumber = newOrderNumber();
   const cod = quote.paymentMethod === "cod";

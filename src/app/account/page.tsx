@@ -36,9 +36,9 @@ function MyAccount(props: {
             {name.charAt(0).toUpperCase()}
           </div>
           <div style={{ minWidth: 0 }}>
-            <h1 className="who-name">Hello, {name.split(" ")[0]}</h1>
+            <h1 className="who-name">My account</h1>
             <p>
-              {props.email}
+              {name} · {props.email}
               {props.joined ? ` · Member since ${date(props.joined, "long")}` : null}
             </p>
           </div>
@@ -135,7 +135,7 @@ export default async function AccountPage() {
     return (
       <main className="view narrow">
         <header className="hero">
-          <h1>Sign in</h1>
+          <h1>Your account</h1>
         </header>
         <section className="sheet glass">
           <SignIn />

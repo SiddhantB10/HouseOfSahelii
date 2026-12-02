@@ -16,7 +16,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const soldOut = product.stock <= 0;
 
   return (
-    <article className={"card glass glint art-" + artVariant(product.slug)} data-soldout={soldOut ? "" : undefined}>
+    <article className={"card glass art-" + artVariant(product.slug)} data-soldout={soldOut ? "" : undefined}>
       <div className="card-media">
         <Link className="art" href={href} aria-label={product.name} tabIndex={-1}>
           <ProductArt product={product} />

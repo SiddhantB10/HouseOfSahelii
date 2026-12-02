@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import PasswordInput, { PasswordRules, passwordOk } from "./PasswordInput";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -138,7 +140,6 @@ export function ChangePassword({ email, live }: { email: string; live: boolean }
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
-  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -147,7 +148,8 @@ export function ChangePassword({ email, live }: { email: string; live: boolean }
     e.preventDefault();
     setError("");
     setDone(false);
-    if (next.length < 8) return setError("Your new password needs at least 8 characters.");
+    if (!passwordOk(next))
+      return setError("Your new password needs 8 or more characters, with an uppercase letter, a lowercase letter, a number and a special character.");
     if (next !== again) return setError("The two new passwords do not match.");
     if (next === current) return setError("Choose a password different from your current one.");
     setBusy(true);
@@ -171,30 +173,23 @@ export function ChangePassword({ email, live }: { email: string; live: boolean }
     setDone(true);
   }
 
-  const type = show ? "text" : "password";
   return (
     <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
       <div className="fields">
         <label className="field wide">
           Current password
-          <input required type={type} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <PasswordInput required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
         </label>
         <label className="field">
           New password
-          <input required type={type} autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} />
+          <PasswordInput required autoComplete="new-password" minLength={8} value={next} onChange={(e) => (setNext(e.target.value), setError(""))} />
+          <PasswordRules value={next} />
         </label>
         <label className="field">
           New password again
-          <input required type={type} autoComplete="new-password" minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} />
+          <PasswordInput required autoComplete="new-password" minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} />
         </label>
       </div>
-      <label className="check">
-        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
-        Show passwords
-      </label>
-      <p className="muted" style={{ margin: 0 }}>
-        At least 8 characters. A short sentence you will remember works well.
-      </p>
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -328,5 +323,73 @@ export function DownloadData({ live }: { live: boolean }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** After a reset link: choose a new password (the link has already signed the customer in). */
+export function ResetPassword({ email }: { email: string }) {
+  const router = useRouter();
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!passwordOk(next))
+      return setError("Your new password needs 8 or more characters, with an uppercase letter, a lowercase letter, a number and a special character.");
+    if (next !== again) return setError("The two passwords do not match.");
+    setBusy(true);
+    const { error: err } = await supabaseBrowser().auth.updateUser({ password: next });
+    setBusy(false);
+    if (err) {
+      return setError(
+        /different|same/i.test(err.message)
+          ? "Choose a password different from your old one."
+          : "We could not save your new password. Ask for a new reset link and try again.",
+      );
+    }
+    setDone(true);
+    router.refresh();
+  }
+
+  if (done) {
+    return (
+      <div style={{ display: "grid", gap: 14, justifyItems: "start" }} aria-live="polite">
+        <p className="ok" style={{ margin: 0 }}>
+          Your password is changed, and you are signed in.
+        </p>
+        <Link className="btn" href="/account">
+          Go to my account
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
+      <p className="muted" style={{ margin: 0 }}>
+        For {email}
+      </p>
+      <label className="field">
+        New password
+        <PasswordInput required autoFocus autoComplete="new-password" minLength={8} value={next} onChange={(e) => (setNext(e.target.value), setError(""))} />
+        <PasswordRules value={next} />
+      </label>
+      <label className="field">
+        New password again
+        <PasswordInput required autoComplete="new-password" minLength={8} value={again} onChange={(e) => (setAgain(e.target.value), setError(""))} />
+      </label>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? "Saving…" : "Save new password"}
+      </button>
+    </form>
   );
 }

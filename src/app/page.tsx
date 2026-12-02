@@ -39,6 +39,10 @@ export default async function HomePage() {
         <p className="lede">
           Jhumkas, keychains, festive decor and pretty things for the table. Picked with love, packed with care.
         </p>
+        <p className="promise">
+          Free shipping over {inr(site.freeShippingMin)}
+          {site.cod.enabled ? " · Cash on delivery" : ""} · Easy returns
+        </p>
         <div className="hero-ctas">
           <Link className="btn" href="/shop">
             Shop everything
@@ -49,10 +53,6 @@ export default async function HomePage() {
             </Link>
           ) : null}
         </div>
-        <p className="promise">
-          Free shipping over {inr(site.freeShippingMin)}
-          {site.cod.enabled ? " · Cash on delivery" : ""} · Easy returns
-        </p>
       </header>
 
       <section aria-labelledby="occasions" className="home-section">

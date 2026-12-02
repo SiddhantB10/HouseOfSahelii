@@ -153,9 +153,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <section className="sheet glass">
           <SignIn />
         </section>
-        <p className="note">
-          Ordered as a guest? <Link href="/track">Track it with your order number.</Link>
-        </p>
       </main>
     );
   }

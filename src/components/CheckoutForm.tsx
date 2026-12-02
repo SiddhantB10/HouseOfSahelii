@@ -262,12 +262,6 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
         </p>
       ) : null}
 
-      {!signedIn && live ? (
-        <p className="muted" style={{ margin: 0 }}>
-          Checking out as a guest. <Link href="/account">Sign in</Link> to save addresses and see your orders.
-        </p>
-      ) : null}
-
       {saved.length > 0 ? (
         <label className="field">
           Deliver to

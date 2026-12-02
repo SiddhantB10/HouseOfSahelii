@@ -129,7 +129,10 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
         return;
       }
       if (e.key !== "Tab" || !panel.current) return;
-      const f = [...panel.current.querySelectorAll<HTMLElement>("a[href], button, input")].filter((el) => !el.hasAttribute("disabled"));
+      // Only what can really take focus: links inside a folded section are inert and skipped
+      const f = [...panel.current.querySelectorAll<HTMLElement>("a[href], button, input")].filter(
+        (el) => !el.hasAttribute("disabled") && !el.closest("[inert]") && el.offsetParent !== null,
+      );
       if (f.length === 0) return;
       const first = f[0];
       const last = f[f.length - 1];

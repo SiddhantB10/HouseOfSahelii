@@ -50,7 +50,7 @@ Not claimed: handmade, own designs, or artisan sourcing. Do not imply them.
 - **Name:** House of Sahelii (double "i").
 - **Tagline in use:** "Gifts and home, for your people."
 - **Logo:** an arch with an "S" (`Logo` in `src/components/Nav.tsx`).
-- **Voice in the existing copy:** warm and friendly, addressing the shopper as a saheli ("Thank you, saheli!"), in plain English.
+- **Voice in the existing copy:** warm and friendly, addressing the shopper as a saheli ("Thank you, saheli"), in plain English.
 
 ## Evidence on Hand
 

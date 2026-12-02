@@ -1,4 +1,5 @@
 "use client";
+import PasswordInput from "./PasswordInput";
 import { useState } from "react";
 import BurnDelete from "./BurnDelete";
 
@@ -61,7 +62,6 @@ export default function SettingsSections({ sections }: { sections: Section[] }) 
 /** The last step: a warning, the password, then hold to delete. A wrong password deletes nothing. */
 export function DeleteAccount({ live }: { live: boolean }) {
   const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
   return (
     <div className="danger delete-step">
       <div className="warn-box" role="note">
@@ -79,16 +79,7 @@ export function DeleteAccount({ live }: { live: boolean }) {
       </div>
       <label className="field" style={{ width: "100%" }}>
         Enter your password to confirm
-        <input
-          type={show ? "text" : "password"}
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
-        Show password
+        <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       <BurnDelete live={live} getPassword={() => password} />
     </div>

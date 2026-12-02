@@ -7,6 +7,14 @@ export const metadata: Metadata = { title: "Contact us" };
 
 export default function ContactPage() {
   const s = seller();
+  // Each detail shows only once it is really set (the SELLER_* values), never as [placeholder] text
+  const real = (v: string) => Boolean(v) && !v.startsWith("[");
+  const lines: [string, string][] = [
+    ["Email", s.email],
+    ["Phone / WhatsApp", s.phone],
+    ["Address", real(s.name) && real(s.address) ? `${s.name}, ${s.address}` : ""],
+  ];
+  const shown = lines.filter(([, v]) => real(v));
   return (
     <main className="view narrow">
       <header className="hero">
@@ -17,13 +25,16 @@ export default function ContactPage() {
       </header>
       <ContactForm />
       <section className="sheet glass prose">
-        <p>
-          <b>Email:</b> {s.email}
-          <br />
-          <b>Phone / WhatsApp:</b> {s.phone}
-          <br />
-          <b>Address:</b> {s.name}, {s.address}
-        </p>
+        {shown.length > 0 ? (
+          <p>
+            {shown.map(([label, v], i) => (
+              <span key={label}>
+                {i > 0 ? <br /> : null}
+                <b>{label}:</b> {v}
+              </span>
+            ))}
+          </p>
+        ) : null}
         <p className="muted">
           Have an order? <Link href="/track">Track it here</Link>. Complaints can also go to our{" "}
           <Link href="/policies/grievance">grievance officer</Link>.

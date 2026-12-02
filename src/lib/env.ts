@@ -26,8 +26,15 @@ export function alertEmail(): string | null {
   return (e.STORE_ALERT_EMAIL ?? "").trim() || adminEmails()[0] || null;
 }
 
+/**
+ * The site's public address, for links in emails, the sitemap and search engines. Set
+ * NEXT_PUBLIC_SITE_URL for a custom domain; on Vercel it falls back to the address Vercel gives
+ * the project, so links never point at localhost on the live site.
+ */
 export function siteUrl(): string {
-  return (e.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const host = e.VERCEL_PROJECT_PRODUCTION_URL || e.VERCEL_URL;
+  const url = e.NEXT_PUBLIC_SITE_URL?.trim() || (host ? `https://${host}` : "http://localhost:3000");
+  return url.replace(/\/$/, "");
 }
 
 /** Seller details printed on GST invoices. */

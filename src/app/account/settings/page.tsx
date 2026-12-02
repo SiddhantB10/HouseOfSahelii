@@ -101,7 +101,7 @@ export default async function SettingsPage() {
     return (
       <main className="view narrow">
         <header className="hero">
-          <h1>Sign in</h1>
+          <h1>Your account</h1>
         </header>
         <section className="sheet glass">
           <SignIn />

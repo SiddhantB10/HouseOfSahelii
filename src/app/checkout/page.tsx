@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SignIn } from "@/components/AccountBits";
 import CheckoutForm from "@/components/CheckoutForm";
 import { hasSupabase } from "@/lib/config";
 import { liveCheckout } from "@/lib/env";
@@ -20,8 +21,25 @@ export default async function CheckoutPage() {
 
   // Signed-in customers can pick one of their saved addresses.
   const user = hasSupabase ? await currentUser() : null;
+  if (hasSupabase && !user) {
+    return (
+      <main className="view narrow">
+        <header className="hero">
+          <h1>Sign in to check out</h1>
+          <p className="lede">Your bag is saved. Sign in or create an account, and you will go straight on to checkout.</p>
+        </header>
+        <section className="sheet glass">
+          <SignIn />
+        </section>
+      </main>
+    );
+  }
   if (user) {
     initial.email = user.email ?? "";
+    // Details from the customer's profile, until a saved address fills them in
+    const m = user.user_metadata ?? {};
+    if (typeof m.full_name === "string") initial.name = m.full_name;
+    if (typeof m.phone === "string") initial.phone = m.phone;
     const supabase = await supabaseServer();
     const { data } = await supabase
       .from("addresses")

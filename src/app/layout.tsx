@@ -6,11 +6,11 @@ import Motion from "@/components/Motion";
 import Nav from "@/components/Nav";
 import WishlistProvider from "@/components/WishlistProvider";
 import { site } from "@/lib/config";
-import { seller } from "@/lib/env";
+import { seller, siteUrl } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   title: { default: "House of Sahelii | Gifts and home", template: "%s | House of Sahelii" },
   description:
     "Keychains, jewellery, festive decor, crockery, lights and so much more. Gifts and home, for your people.",
@@ -77,13 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             <div className="app" data-burn-paper>
-              <div className="bg" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-                <b className="grain" />
-              </div>
+              <div className="bg" aria-hidden="true" />
               <Nav />
               <div className="scroll" id="scroll">
                 {children}

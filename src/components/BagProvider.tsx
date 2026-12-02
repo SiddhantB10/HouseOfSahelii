@@ -42,9 +42,18 @@ export default function BagProvider({ children }: { children: React.ReactNode })
   const [items, setItems] = useState<Items>({});
   const [ready, setReady] = useState(false);
 
+  // A change made in another tab of the shop is picked up here too, so no tab overwrites another
+  const fromOtherTab = useRef(false);
   useEffect(() => {
     setItems(load());
     setReady(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY && e.key !== null) return;
+      fromOtherTab.current = true;
+      setItems(load());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   useEffect(() => {
@@ -72,7 +81,10 @@ export default function BagProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!ready) return;
     const count = Object.values(items).reduce((sum, n) => sum + n, 0);
-    if (lastCount.current !== null && count > lastCount.current) {
+    const synced = fromOtherTab.current;
+    fromOtherTab.current = false;
+    // Only an add made in this tab announces itself
+    if (!synced && lastCount.current !== null && count > lastCount.current) {
       window.dispatchEvent(new CustomEvent(BAG_ADD_EVENT, { detail: { qty: count } }));
     }
     lastCount.current = count;

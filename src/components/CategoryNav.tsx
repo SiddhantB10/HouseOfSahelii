@@ -9,7 +9,7 @@ export function CategoryTiles({ categories }: { categories: Counted[] }) {
   return (
     <nav className="tiles" aria-label="Shop by category">
       {categories.map((c) => (
-        <Link key={c.slug} href={`/shop/${c.slug}`} className={"tile glint art-" + artVariant(c.slug)}>
+        <Link key={c.slug} href={`/shop/${c.slug}`} className={"tile art-" + artVariant(c.slug)}>
           <span className="art" aria-hidden="true">
             <CategoryArt name={c.name} />
           </span>

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useBag } from "@/components/BagProvider";
 import FreeShippingBar from "@/components/FreeShippingBar";
@@ -28,11 +29,20 @@ export default function BagPage() {
   };
   const { lines, unavailable, subtotal, shipping, total, loading, failed } = useBagProducts();
 
-  // Drop lines that can no longer be bought (sold out, removed, or an option that no longer exists).
-  const tidy = () => {
+  // Lines that can no longer be bought (sold out, removed, or an option that no longer exists) are
+  // taken out as soon as the bag loads, so the bag count always matches what is shown. A short note
+  // says how many went, so nothing disappears silently.
+  const [removed, setRemoved] = useState(0);
+  useEffect(() => {
+    if (loading || failed || unavailable === 0) return;
     const keep = new Set(lines.map((l) => l.key));
     for (const key of Object.keys(items)) if (!keep.has(key)) setQty(key, 0);
-  };
+    setRemoved((n) => n + unavailable);
+  }, [loading, failed, unavailable, lines, items, setQty]);
+  const removedNote =
+    removed > 0
+      ? `${removed === 1 ? "1 item" : `${removed} items`} in your bag sold out or changed, so we took ${removed === 1 ? "it" : "them"} out.`
+      : "";
 
   return (
     <main className="view narrow">
@@ -48,12 +58,9 @@ export default function BagPage() {
         </p>
       ) : lines.length === 0 ? (
         <div style={{ display: "grid", gap: 14, justifyItems: "center" }}>
-          {unavailable > 0 ? (
-            <p className="muted" style={{ margin: 0 }}>
-              What was in your bag has sold out.{" "}
-              <button type="button" className="link" onClick={tidy}>
-                Clear it
-              </button>
+          {removed > 0 ? (
+            <p className="muted" role="status" style={{ margin: 0 }}>
+              {removedNote}
             </p>
           ) : null}
           <Link className="btn" href="/shop">
@@ -64,13 +71,9 @@ export default function BagPage() {
         <section className="sheet glass">
           <FreeShippingBar amount={subtotal} />
 
-          {unavailable > 0 ? (
+          {removed > 0 ? (
             <p className="banner" role="status">
-              {unavailable === 1 ? "1 item" : `${unavailable} items`} in your bag sold out or changed, and{" "}
-              {unavailable === 1 ? "was" : "were"} left out.{" "}
-              <button type="button" className="link" onClick={tidy}>
-                Remove {unavailable === 1 ? "it" : "them"}
-              </button>
+              {removedNote}
             </p>
           ) : null}
 

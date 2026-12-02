@@ -50,7 +50,7 @@ function ReviewForm({ slug }: { slug: string }) {
     }
   }
 
-  if (done) return <p className="ok" role="status">Thank you! Your review will appear after a quick check.</p>;
+  if (done) return <p className="ok" role="status">Thank you. Your review will appear after a quick check.</p>;
 
   return (
     <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
@@ -59,7 +59,17 @@ function ReviewForm({ slug }: { slug: string }) {
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n}>
             <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
-            <span aria-hidden="true">{n <= rating ? "★" : "☆"}</span>
+            <span aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <path
+                  d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
+                  fill={n <= rating ? "currentColor" : "none"}
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
             <span className="sr-only">{n} star{n > 1 ? "s" : ""}</span>
           </label>
         ))}

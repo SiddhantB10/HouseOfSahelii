@@ -26,7 +26,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     return (
       <main className="view narrow">
         <header className="hero">
-          <h1>Thank you, saheli!</h1>
+          <h1>Thank you, saheli</h1>
         </header>
         <section className="sheet glass">
           <p style={{ margin: 0 }}>
@@ -51,7 +51,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   return (
     <main className="view narrow">
       <header className="hero">
-        <h1>{order.status === "pending" ? "Payment not completed" : "Thank you, saheli!"}</h1>
+        <h1>{order.status === "pending" ? "Payment not completed" : "Thank you, saheli"}</h1>
         <p className="muted" style={{ margin: 0 }}>Order {order.order_number}</p>
       </header>
 
