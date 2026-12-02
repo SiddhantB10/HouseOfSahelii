@@ -134,6 +134,8 @@ export default function Nav() {
         }
       }
       if (searchOpen) tab = nav.querySelector<HTMLElement>(':scope > button[aria-controls="site-search"]');
+      // a tab hidden at this screen size (Shop on phones) is not somewhere the pill can sit
+      if (tab && tab.offsetWidth === 0) tab = null;
       // The text over the pill turns cream; every other tab keeps the normal colour
       for (const t of nav.querySelectorAll<HTMLElement>(":scope > .tab")) t.toggleAttribute("data-pill", t === tab);
       if (!tab) {

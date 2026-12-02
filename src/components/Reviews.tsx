@@ -78,6 +78,19 @@ function ReviewForm({ slug }: { slug: string }) {
 
 export default function Reviews({ slug, reviews, state }: { slug: string; reviews: Review[]; state: FormState }) {
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+  if (reviews.length === 0 && state !== "can-review") {
+    return (
+      <p id="reviews" className="note reviews-empty">
+        No reviews yet.
+        {state === "signin" ? (
+          <>
+            {" "}
+            Bought this? <Link href="/account">Sign in</Link> to review it.
+          </>
+        ) : null}
+      </p>
+    );
+  }
   return (
     <section id="reviews" className="sheet glass" aria-labelledby="reviews-title">
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "8px 16px" }}>

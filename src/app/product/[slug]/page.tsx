@@ -8,7 +8,7 @@ import ProductCard from "@/components/ProductCard";
 import RecentlyViewed, { TrackView } from "@/components/RecentlyViewed";
 import Reviews from "@/components/Reviews";
 import { categorySlug } from "@/lib/categories";
-import { hasSupabase, inr, site } from "@/lib/config";
+import { hasSupabase, site } from "@/lib/config";
 import { siteUrl } from "@/lib/env";
 import { fromPrice, hasVariants, linePrice } from "@/lib/lines";
 import { getProduct, listProducts } from "@/lib/products";
@@ -128,15 +128,8 @@ export default async function ProductPage({ params }: { params: Params }) {
 
           <DeliveryCheck grams={product.weight_grams} />
 
-          <ul className="perks">
-            <li>Free shipping on orders of {inr(site.freeShippingMin)} or more</li>
-            <li>{site.cod.enabled ? "Cash on delivery available" : "Secure UPI, card and net banking payments"}</li>
-            <li>
-              Easy <Link href="/policies/returns">returns</Link> on damaged pieces
-            </li>
-          </ul>
-          <p className="muted" style={{ margin: 0 }}>
-            Product code: {product.sku}
+          <p className="details-line">
+            Details: {product.sku} · <Link href="/policies/returns">Returns</Link>
           </p>
         </section>
       </div>

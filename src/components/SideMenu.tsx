@@ -86,7 +86,8 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
   const panel = useRef<HTMLElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const [q, setQ] = useState("");
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  // Shop starts open, so categories are one tap away; Account and Help stay folded
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ shop: true });
   const toggleGroup = (key: string) => setOpenGroups((g) => ({ ...g, [key]: !g[key] }));
   // Stable, so the drag never restarts when the menu re-renders
   const openFromLens = useCallback(
@@ -102,7 +103,7 @@ export default function SideMenu({ open, onClose, returnFocus }: { open: boolean
 
   useEffect(() => {
     if (open) return;
-    setOpenGroups({});
+    setOpenGroups({ shop: true });
     // the next opening starts at the top, never halfway down from an earlier drag
     panel.current?.querySelector(".side-scroll")?.scrollTo({ top: 0 });
   }, [open]);

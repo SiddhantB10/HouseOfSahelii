@@ -40,7 +40,7 @@ export const demoProducts: Product[] = rows.map(
     slug,
     sku,
     name,
-    description: "Example product. " + description,
+    description,
     category,
     price,
     mrp,

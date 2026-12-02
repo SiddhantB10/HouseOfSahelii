@@ -771,8 +771,10 @@
 }
 @keyframes side-in { from { opacity: 0; transform: translateX(-12px); } }
 @media (max-width: 560px) {
-  /* Search lives in the menu on phones, so the nav keeps room for the menu button */
-  .nav .tab[aria-label="Search"] { display: none; }
+  /* Phones: search stays in the bar; Shop is one tap away in the menu (it opens with Shop expanded) */
+  .nav > a.tab[href="/shop"] { display: none; }
+  /* Thumb-sized targets for the icon tabs */
+  .nav > .icon-tab { min-width: 44px; min-height: 44px; padding-left: 0; padding-right: 0; }
   .menu-btn { margin-left: -6px; width: 38px; height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1170,4 +1172,71 @@
 @media (prefers-reduced-motion: reduce) {
   .nav[data-pill-ready] .nav-pill, .nav[data-dragging] .nav-pill { transition: opacity var(--dur-2) ease, background-color 140ms ease-out; }
   .nav[data-pill-ready] .nav-ink { transition: opacity 140ms ease-out; }
+}
+
+/* ===== Unslop pass: gifting-first home, typographic placeholders, checkout reassurance ===== */
+@layer components {
+  /* Home: one quiet promise line instead of a 4-icon strip */
+  .promise { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); letter-spacing: .01em; text-wrap: balance; max-width: 36ch; }
+
+  /* Shop by occasion */
+  .occasions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .occasion {
+    display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 20px 10px 10px;
+    border-radius: 999px; text-decoration: none; color: var(--wine);
+    font-family: var(--display); font-weight: 600; font-size: 22px; line-height: 1.1;
+    transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  }
+  @media (hover: hover) { .occasion:hover { transform: translateY(-2px); background-color: rgba(255,255,255,.72); } }
+  .occasion:active { transform: scale(.98); }
+  .occasion-icon { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--wine); color: var(--cream); }
+  .occasion-icon svg { width: 28px; height: 28px; }
+  .occasion-icon svg, .occasion-icon svg * { stroke-width: 11px; }
+
+  /* Product placeholder until a real photo is uploaded: the piece's own name on its category colour */
+  .art { container-type: size; }
+  .ph { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6cqi; padding: 12cqi; text-align: center; }
+  .ph[data-tone="wine"] { background: var(--wine); color: var(--cream); }
+  .ph[data-tone="rose"] { background: var(--rose); color: var(--wine-deep); }
+  .ph[data-tone="gold"] { background: var(--gold); color: var(--wine-deep); }
+  .ph-name { font-family: var(--display); font-weight: 600; font-size: clamp(15px, 14cqi, 64px); line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
+  .ph-note { font-size: clamp(12px, 5cqi, 14px); font-weight: 500; letter-spacing: .04em; }
+  .ph-initial { display: none; font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1; }
+  .bag-thumb .ph { padding: 0; }
+  .bag-thumb .ph-name, .bag-thumb .ph-note { display: none; }
+  .bag-thumb .ph-initial { display: block; }
+
+  /* Product page: a quiet details line in place of the repeated perks and the product code */
+  .details-line { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  .reviews-empty { margin: 0; }
+
+  /* Checkout: who you buy from and what happens next, right by the Pay button */
+  .assure {
+    margin: 0; padding: 12px 16px; border-radius: 16px; text-align: center; font-size: 14px; color: var(--wine);
+    background: rgba(255,255,255,.55); border: 1px solid rgba(74,18,48,.14);
+  }
+
+  /* Readable small text */
+  .crumbs { color: #55253D; }
+  input::placeholder, textarea::placeholder { color: #7A5468; opacity: 1; }
+
+  /* Product rows: cards at the edge fade out softly instead of being cut off */
+  .rail {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  }
+
+  /* Thumb-sized tap areas that look the same */
+  .wish.on-card::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+  .atb-compact .atb-round { position: relative; }
+  .atb-compact .atb-round::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+}
+@media (max-width: 760px) {
+  .occasions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .occasion { font-size: 19px; min-height: 58px; gap: 10px; }
+  .occasion-icon { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .occasion { transition: background-color var(--dur-2) ease; }
+  .occasion:hover, .occasion:active { transform: none; }
 }

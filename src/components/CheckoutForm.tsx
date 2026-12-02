@@ -44,6 +44,9 @@ function loadRazorpay(): Promise<void> {
 
 type Props = { initial: Customer; saved: SavedAddress[]; signedIn: boolean; live: boolean };
 
+/** States and union territories, as customers and the GST invoice expect them. */
+const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
+
 export default function CheckoutForm({ initial, saved, signedIn, live }: Props) {
   const router = useRouter();
   const { clear } = useBag();
@@ -158,7 +161,7 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
 
   const set = (key: "name" | "email" | "phone") => (e: React.ChangeEvent<HTMLInputElement>) =>
     setC((prev) => ({ ...prev, [key]: e.target.value }));
-  const setAddr = (key: keyof Customer["address"]) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const setAddr = (key: keyof Customer["address"]) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setC((prev) => ({ ...prev, address: { ...prev.address, [key]: e.target.value } }));
 
   async function submit(e: React.FormEvent) {
@@ -300,18 +303,27 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
           Area or landmark (optional)
           <input autoComplete="address-line2" value={c.address.line2} onChange={setAddr("line2")} />
         </label>
+        <label className="field wide">
+          PIN code
+          <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" placeholder="6 digits, fills city and state" value={c.address.pincode} onChange={setAddr("pincode")} />
+          {pinNote ? <span className="error">{pinNote}</span> : null}
+        </label>
         <label className="field">
           City
           <input required autoComplete="address-level2" value={c.address.city} onChange={setAddr("city")} />
         </label>
         <label className="field">
           State
-          <input required autoComplete="address-level1" value={c.address.state} onChange={setAddr("state")} />
-        </label>
-        <label className="field">
-          PIN code
-          <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={c.address.pincode} onChange={setAddr("pincode")} />
-          {pinNote ? <span className="error">{pinNote}</span> : null}
+          <select required autoComplete="address-level1" value={c.address.state} onChange={setAddr("state")}>
+            <option value="" disabled>
+              Choose your state
+            </option>
+            {/* a state filled from the PIN lookup under another spelling still shows */}
+            {c.address.state && !STATES.includes(c.address.state) ? <option>{c.address.state}</option> : null}
+            {STATES.map((st) => (
+              <option key={st}>{st}</option>
+            ))}
+          </select>
         </label>
       </div>
 
@@ -405,6 +417,11 @@ export default function CheckoutForm({ initial, saved, signedIn, live }: Props) 
           {error}
         </p>
       ) : null}
+
+      <p className="assure">
+        Sold by {site.name} · Ships in 2 working days · 7-day easy{" "}
+        <Link href="/policies/returns">returns</Link> on unused pieces
+      </p>
 
       <button className="btn" type="submit" disabled={busy || checking}>
         {busy

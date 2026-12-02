@@ -42,12 +42,15 @@ function Footer() {
         <Link href="/policies/terms">Terms of service</Link>
         <Link href="/policies/grievance">Grievance officer</Link>
       </div>
-      <div>
-        <b>Seller details</b>
-        <span>
-          {s.name}, {s.address}. {s.email}, {s.phone}. GSTIN {s.gstin}
-        </span>
-      </div>
+      {/* Shown once the real SELLER_* details are set; never the [placeholder] text */}
+      {s.name.startsWith("[") || s.address.startsWith("[") ? null : (
+        <div>
+          <b>Seller details</b>
+          <span>
+            {s.name}, {s.address}. {s.email}, {s.phone}. GSTIN {s.gstin}
+          </span>
+        </div>
+      )}
     </footer>
   );
 }

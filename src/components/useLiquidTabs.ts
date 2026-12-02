@@ -31,7 +31,7 @@ export function useLiquidTabs(
     const MOVE_PX = { touch: 8, mouse: 12 };
 
     // only the real tabs, never the copies inside the lens
-    const tabs = () => [...nav.querySelectorAll<HTMLAnchorElement>(":scope > a.tab[href]")];
+    const tabs = () => [...nav.querySelectorAll<HTMLAnchorElement>(":scope > a.tab[href]")].filter((t) => t.offsetWidth > 0);
     const centre = (t: HTMLElement) => t.offsetLeft + t.offsetWidth / 2;
     const nearest = (x: number) =>
       tabs().reduce((best, t) => (Math.abs(centre(t) - x) < Math.abs(centre(best) - x) ? t : best));

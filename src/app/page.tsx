@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CategoryTiles } from "@/components/CategoryNav";
+import { CategoryIcon } from "@/components/ProductArt";
 import DemoBanner from "@/components/DemoBanner";
 import LogoMark3D from "@/components/LogoMark3D";
 import ProductCard from "@/components/ProductCard";
@@ -16,20 +17,24 @@ export default async function HomePage() {
   const [products, categories] = await Promise.all([listProducts(), listCategories()]);
   const inStock = products.filter((p) => p.stock > 0);
   const featured = inStock.slice(0, 8);
-  const newest = [...inStock]
-    .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
-    .filter((p) => !featured.slice(0, 4).includes(p))
-    .slice(0, 8);
   const giftsUnder = inStock.filter((p) => fromPrice(p).price < 500).slice(0, 8);
   const shownCategories = categories.filter((c) => c.count > 0);
   const giftSets = categories.find((c) => categorySlug(c.name) === "gift-sets" && c.count > 0);
+  // Occasions point at the categories that suit them; a category with nothing in it falls back to the shop
+  const hasCat = (slug: string) => categories.some((c) => categorySlug(c.name) === slug && c.count > 0);
+  const occasions = [
+    { name: "Rakhi", icon: "gift sets", href: hasCat("gift-sets") ? "/shop/gift-sets" : "/shop" },
+    { name: "Diwali", icon: "diwali", href: hasCat("diwali-decor") ? "/shop/diwali-decor" : "/shop" },
+    { name: "Birthday", icon: "jewellery", href: hasCat("jewellery") ? "/shop/jewellery" : "/shop" },
+    { name: "Return gifts", icon: "keychains", href: "/shop?price=under-500#everything" },
+  ];
 
   return (
     <main className="view">
       <header className="hero home-hero">
         <LogoMark3D />
         <h1>
-          Little things that make a home feel <em>loved.</em>
+          Gifts and home, <em>for your people.</em>
         </h1>
         <p className="lede">
           Jhumkas, keychains, festive decor and pretty things for the table. Picked with love, packed with care.
@@ -44,28 +49,27 @@ export default async function HomePage() {
             </Link>
           ) : null}
         </div>
+        <p className="promise">
+          Free shipping over {inr(site.freeShippingMin)}
+          {site.cod.enabled ? " · Cash on delivery" : ""} · Easy returns
+        </p>
       </header>
 
-      <ul className="trust glass" aria-label="Why shop with us">
-        <li>
-          <b>Free shipping</b>
-          <span>on orders of {inr(site.freeShippingMin)}+</span>
-        </li>
-        {site.cod.enabled ? (
-          <li>
-            <b>Cash on delivery</b>
-            <span>pay when it arrives</span>
-          </li>
-        ) : null}
-        <li>
-          <b>Secure payments</b>
-          <span>UPI, cards, net banking</span>
-        </li>
-        <li>
-          <b>Packed with care</b>
-          <span>easy returns if damaged</span>
-        </li>
-      </ul>
+      <section aria-labelledby="occasions" className="home-section">
+        <header className="section-head">
+          <h2 id="occasions">Shop by occasion</h2>
+        </header>
+        <nav className="occasions" aria-label="Occasions">
+          {occasions.map((o) => (
+            <Link key={o.name} href={o.href} className="occasion glass">
+              <span className="occasion-icon" aria-hidden="true">
+                <CategoryIcon category={o.icon} />
+              </span>
+              <span>{o.name}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <DemoBanner />
 
@@ -103,20 +107,6 @@ export default async function HomePage() {
           </header>
           <div className="rail">
             {giftsUnder.map((p) => (
-              <ProductCard key={p.slug} product={p} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {newest.length >= 3 ? (
-        <section aria-labelledby="new" className="home-section">
-          <header className="section-head">
-            <h2 id="new">Just in</h2>
-            <Link href="/shop?sort=new#everything">See all</Link>
-          </header>
-          <div className="rail">
-            {newest.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}
           </div>

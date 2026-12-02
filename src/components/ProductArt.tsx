@@ -1,4 +1,4 @@
-// The animated gradient "art" from the prototype, used until a product has a real photo.
+// Product and category artwork used until a product has a real photo.
 import type { Product } from "@/lib/types";
 
 const line = {
@@ -148,15 +148,24 @@ export default function ProductArt({ product, image }: { product: Product; image
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={product.name} loading="lazy" />;
   }
+  // No photo yet: a deliberate typographic card, the piece's own name on its category's colour,
+  // so no two products look alike and nothing pretends to be a photo
   return (
-    <>
-      <i />
-      <i />
-      <i />
-      <b className="grain" />
-      <CategoryIcon category={product.category} />
-    </>
+    <span className="ph" data-tone={toneFor(product.category)}>
+      <span className="ph-name">{product.name}</span>
+      <span className="ph-initial" aria-hidden="true">
+        {product.name.charAt(0)}
+      </span>
+      <span className="ph-note">Photo coming soon</span>
+    </span>
   );
+}
+
+/** One flat brand colour per category, the same everywhere the category appears. */
+function toneFor(category: string): "wine" | "rose" | "gold" {
+  let h = 0;
+  for (let i = 0; i < category.length; i++) h = (h * 31 + category.toLowerCase().charCodeAt(i)) >>> 0;
+  return (["wine", "rose", "gold"] as const)[h % 3];
 }
 
 /** The same gradient artwork, for a category tile. */
